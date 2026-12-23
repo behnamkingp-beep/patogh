@@ -45,6 +45,7 @@ async function start(user){
   if (me) return;
   me = user.id; name = user.email.split('@')[0];
   $('login').hidden = true; $('app').hidden = false;
+  load(); setInterval(fetchNew, 3000);
   await db.realtime.setAuth();
   db.channel('db').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},p=>show(p.new))
     .subscribe(s => s==='SUBSCRIBED' && load());
@@ -53,10 +54,13 @@ async function start(user){
     .subscribe(s => s==='SUBSCRIBED' && announce());
 }
 const seen = new Set();
-async function load(){
-  const {data} = await db.from('messages').select().order('id',{ascending:false}).limit(200);
-  if (!data) return;
+async function fetchNew(){
+  const {data,error} = await db.from('messages').select().order('id',{ascending:false}).limit(200);
+  if (error) return console.error(error);
   data.reverse().forEach(show);
+}
+async function load(){
+  await fetchNew();
   // عکس‌هایی که پیامشان پاک شده حذف می‌شوند
   const all = await db.from('messages').select('image').not('image','is',null);
   const files = await db.storage.from('photos').list('',{limit:1000});
@@ -80,6 +84,7 @@ async function show(m){
 async function post(row){
   const {error} = await db.from('messages').insert({name,...row});
   if (error) alert('ارسال نشد: ' + error.message);
+  else fetchNew();
   return !error;
 }
 $('send').onclick = async () => {
