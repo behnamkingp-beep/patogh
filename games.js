@@ -35,7 +35,7 @@ async function best(game,score,low){
   const all = {...shared['hs_'+game]};
   if (all[me]==null || (low ? score<all[me] : score>all[me])){ all[me] = score; await setShared('hs_'+game,all);
     const label = {react:'⚡ واکنش (میلی‌ثانیه)',click:'🖱 سرعت کلیک',memory:'🧠 حافظه (تعداد حرکت)',math:'➗ ریاضی',snake:'🐍 مار'}[game] || game;
-    const {error} = await db.from('messages').insert({name:nameOf(me),body:'🏆 رکورد تازه‌ی '+nameOf(me)+' در '+label+': '+score});
+    const {error} = await db.from('messages').insert({name:nameOf(me),body:'🏆 رکورد تازه\nبازی: '+label+'\nبازیکن: '+nameOf(me)+'\nامتیاز: '+score});
     if (!error) fetchNew();
   }
   const list = Object.entries(all).sort((a,b)=>low?a[1]-b[1]:b[1]-a[1]).map(([id,v])=>nameOf(id)+': '+v).join(' | ');

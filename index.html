@@ -63,7 +63,7 @@ canvas{max-width:100%;display:block;margin:auto}
 <main><div id="cd" hidden></div><div id="tabs"></div><div id="panel"></div><div id="pins"></div><div id="screens"></div><div id="log"></div>
 <small id="typing"></small><small id="rep"></small><footer><input id="text" dir="auto" maxlength="2000" placeholder="پیام بنویس"><button id="send" class="go">بفرست</button><button id="pick">عکس</button><button id="poll">📊</button><button id="rec">🎤</button><input id="file" type="file" hidden></footer></main>
 </div>
-<div id="ver">Version : 5.0</div>
+<div id="ver">Version : 6.0</div>
 <script src="supabase.js"></script>
 <script>
 const db = supabase.createClient('https://btsppyxpvibhtxnhgsdq.supabase.co','sb_publishable_K-PVj2Lk1ninHUGXDVVATw_aJ6ZBfBS');
@@ -98,6 +98,7 @@ async function start(user){
     .on('broadcast',{event:'del'},p=>seen.get(p.payload.id)?.remove())
     .on('broadcast',{event:'typing'},p=>{ const x = p.payload; typers[x.id] = {room:x.room,until:Date.now()+3000}; })
     .on('broadcast',{event:'shared'},async () => { loadShared(); await meta(); sync(); })
+    .on('broadcast',{event:'fx'},p=>window.onFx?.(p.payload))
     .on('broadcast',{event:'sfx'},p=>{ if (mic && p.payload.v===vroom) sfx(p.payload.k); })
     .on('broadcast',{event:'talk'},p=>talking[p.payload.id]=p.payload.on)
     .subscribe(s => s==='SUBSCRIBED' && announce());
@@ -575,5 +576,6 @@ $('share').onclick = async () => {
 </script>
 <script src="games.js"></script>
 <script src="games2.js"></script>
+<script src="extras.js"></script>
 </body>
 </html>
