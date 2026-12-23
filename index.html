@@ -54,6 +54,7 @@ dialog{background:var(--panel);color:var(--text);border:0;border-radius:16px;max
 #gdlg{width:360px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;direction:ltr}.grid.three{grid-template-columns:repeat(3,1fr)}.grid button{height:60px;font-size:24px}
 canvas{max-width:100%;display:block;margin:auto}
 #log video{display:block;max-width:min(420px,100%);border-radius:8px}#cd{cursor:pointer}
+#game .grid button{font-size:18px}dialog{max-height:92vh}
 </style>
 <body>
 <form id="login"><h1>پاتوق</h1><input id="email" type="email" placeholder="ایمیل" required><input id="pass" type="password" placeholder="رمز" required><button class="go">ورود</button><small id="err"></small></form>
@@ -62,7 +63,7 @@ canvas{max-width:100%;display:block;margin:auto}
 <main><div id="cd" hidden></div><div id="tabs"></div><div id="panel"></div><div id="pins"></div><div id="screens"></div><div id="log"></div>
 <small id="typing"></small><small id="rep"></small><footer><input id="text" dir="auto" maxlength="2000" placeholder="پیام بنویس"><button id="send" class="go">بفرست</button><button id="pick">عکس</button><button id="poll">📊</button><button id="rec">🎤</button><input id="file" type="file" hidden></footer></main>
 </div>
-<div id="ver">Version : 4.5</div>
+<div id="ver">Version : 5.0</div>
 <script src="supabase.js"></script>
 <script>
 const db = supabase.createClient('https://btsppyxpvibhtxnhgsdq.supabase.co','sb_publishable_K-PVj2Lk1ninHUGXDVVATw_aJ6ZBfBS');
@@ -573,5 +574,6 @@ $('share').onclick = async () => {
 };
 </script>
 <script src="games.js"></script>
+<script src="games2.js"></script>
 </body>
 </html>
