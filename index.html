@@ -2,29 +2,38 @@
 <html lang="fa" dir="rtl">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>پاتوق</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&family=Pacifico&family=Lalezar&display=swap">
 <style>
-:root{--bg:#14213d;--panel:#1d2d50;--text:#eef2f7;--muted:#9fb0cc;--hi:#ffc857}
-*{box-sizing:border-box}body{margin:0;height:100vh;background:var(--bg);color:var(--text);font:15px/1.7 Tahoma,sans-serif}
-input,button{font:inherit;border:0;border-radius:6px;padding:8px 12px}
-input{background:#fff;color:#111}button{background:var(--panel);color:var(--text);cursor:pointer;border:1px solid #46598a}
-button.on,.go{background:var(--hi);color:#14213d;border-color:var(--hi)}
-#login{max-width:320px;margin:15vh auto;display:grid;gap:10px;padding:16px}
-#app{display:grid;grid-template-columns:260px 1fr;height:100vh}
+:root{--bg:#0c0d12;--panel:#13151d;--card:#1b1e29;--text:#e6e8ef;--muted:#858a9e;--hi:#8b7cff;--on:#3ee08f;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;height:100vh;background:var(--bg);color:var(--text);font:15px/1.8 Vazirmatn,Tahoma,sans-serif}
+input,button{font:inherit;border:0;border-radius:10px;padding:9px 14px}
+input{background:var(--card);color:var(--text);outline:1px solid #2b2f40}input:focus{outline-color:var(--hi)}
+button{background:var(--card);color:var(--text);cursor:pointer}button:hover{filter:brightness(1.3)}button:focus-visible{outline:2px solid var(--hi)}
+button.on,.go{background:var(--hi);color:#0c0d12;font-weight:700}
+h1,h2{font-family:Lalezar,Vazirmatn,sans-serif;font-weight:400;margin:4px 0}h3{font-size:13px;color:var(--muted);margin:10px 0 0}
+#login{max-width:340px;margin:15vh auto;display:grid;gap:12px;padding:24px;background:var(--panel);border-radius:18px;text-align:center}
+#app{display:grid;grid-template-columns:270px 1fr;height:100vh}
 aside{background:var(--panel);padding:16px;overflow:auto;display:flex;flex-direction:column;gap:8px}
 main{display:flex;flex-direction:column;min-height:0}
 #screens{display:flex;gap:8px;flex-wrap:wrap;max-height:60vh;overflow:auto}
-#screens video{flex:1 1 420px;max-width:100%;max-height:58vh;background:#000}
-#log{flex:1;overflow:auto;padding:16px}#log div{margin-bottom:10px;white-space:pre-wrap;overflow-wrap:anywhere}
-#log b{color:var(--hi);margin-inline-end:8px}#log img{display:block;max-width:min(360px,100%);border-radius:6px}
-footer{display:flex;gap:8px;padding:12px}#text{flex:1;min-width:0}
+#screens video{flex:1 1 420px;max-width:100%;max-height:58vh;background:#000;border-radius:10px}
+#log{flex:1;overflow:auto;padding:20px}#log div{margin-bottom:10px;padding:8px 14px;background:var(--panel);border-radius:12px;width:fit-content;min-width:180px;max-width:80%;white-space:pre-wrap;overflow-wrap:anywhere}
+#log b,#log span{display:block}
+#log b,.who{font-family:Pacifico,Lalezar,cursive;font-weight:400;color:var(--hi);font-size:17px}
+#log img{display:block;max-width:min(360px,100%);border-radius:8px}
+.row{background:var(--card);border-radius:10px;padding:4px 12px}.row small{margin-inline-start:8px}
+.bar{height:6px;margin:2px 0 6px;background:#2b2f40;border-radius:3px;overflow:hidden;direction:ltr}
+.bar i{display:block;height:100%;width:0;background:var(--on);transition:width .1s}
+.row.talk{box-shadow:0 0 0 2px var(--on)}
+footer{display:flex;gap:8px;padding:14px}#text{flex:1;min-width:0}
 small{color:var(--muted)}[hidden]{display:none!important}
 </style>
 <body>
 <form id="login"><h1>پاتوق</h1><input id="email" type="email" placeholder="ایمیل" required><input id="pass" type="password" placeholder="رمز" required><button class="go">ورود</button><small id="err"></small></form>
 <div id="app" hidden>
-<aside><h2>ویس</h2><button id="join">ورود به ویس</button><button id="mute" hidden>قطع میکروفون</button><button id="share" hidden>اشتراک صفحه</button><div id="people"></div><small>چت هر ۳ روز پاک می‌شود.</small></aside>
+<aside><h2>پاتوق</h2><h3>🔊 ویس</h3><div id="voice"></div><button id="join">ورود به ویس</button><button id="mute" hidden>قطع میکروفون</button><button id="share" hidden>اشتراک صفحه</button><h3>آنلاین‌ها</h3><div id="people"></div><small>چت هر ۳ روز پاک می‌شود.</small></aside>
 <main><div id="screens"></div><div id="log"></div>
-<footer><input id="text" maxlength="2000" placeholder="پیام بنویس"><button id="send" class="go">بفرست</button><button id="pick">عکس</button><input id="file" type="file" accept="image/*" hidden></footer></main>
+<footer><input id="text" dir="auto" maxlength="2000" placeholder="پیام بنویس"><button id="send" class="go">بفرست</button><button id="pick">عکس</button><input id="file" type="file" accept="image/*" hidden></footer></main>
 </div>
 <script src="supabase.js"></script>
 <script>
@@ -51,13 +60,43 @@ async function start(user){
     .subscribe(s => s==='SUBSCRIBED' && load());
   room = db.channel('room',{config:{private:true,presence:{key:me}}});
   room.on('presence',{event:'sync'},sync).on('broadcast',{event:'signal'},p=>signal(p.payload))
+    .on('broadcast',{event:'talk'},p=>talking[p.payload.id]=p.payload.on)
     .subscribe(s => s==='SUBSCRIBED' && announce());
 }
 const seen = new Set();
+let ready = false, ac, meters = {}, bars = {}, talking = {}, mine = false;
+const audio = () => { ac ||= new AudioContext(); ac.resume(); return ac; };
+document.addEventListener('pointerdown', audio); document.addEventListener('keydown', audio);
+function beep(freq){
+  const a = audio(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+  o.frequency.setValueAtTime(freq,t); o.frequency.exponentialRampToValueAtTime(freq*1.5,t+.08);
+  g.gain.setValueAtTime(.15,t); g.gain.exponentialRampToValueAtTime(.001,t+.25);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+.25);
+}
+function meter(id,stream){
+  const an = audio().createAnalyser(); an.fftSize = 512;
+  const src = ac.createMediaStreamSource(stream); src.connect(an);
+  meters[id] = {an,src,buf:new Uint8Array(512)};
+}
+setInterval(() => {
+  for (const [id,el] of Object.entries(bars)){
+    const m = meters[id]; let v = talking[id] ? 45 : 0;
+    if (m){
+      m.an.getByteTimeDomainData(m.buf);
+      v = Math.min(100, Math.sqrt(m.buf.reduce((a,x)=>a+(x-128)**2,0)/m.buf.length)*5);
+    }
+    if (id===me){
+      if (!mic?.getAudioTracks()[0].enabled) v = 0;
+      if ((v>12) !== mine){ mine = v>12; room.send({type:'broadcast',event:'talk',payload:{id:me,on:mine}}); }
+    }
+    el.fill.style.width = v+'%'; el.row.classList.toggle('talk', v>12);
+  }
+},100);
 async function fetchNew(){
   const {data,error} = await db.from('messages').select().order('id',{ascending:false}).limit(200);
   if (error) return console.error(error);
   data.reverse().forEach(show);
+  ready = true;
 }
 async function load(){
   await fetchNew();
@@ -71,8 +110,10 @@ async function load(){
 }
 async function show(m){
   if (seen.has(m.id)) return; seen.add(m.id);
+  if (ready) beep(m.user_id===me ? 400 : 700);
   const d = document.createElement('div'), b = document.createElement('b');
-  b.textContent = m.name; d.append(b, m.body || ''); $('log').append(d);
+  const t = document.createElement('span'); b.dir = t.dir = 'auto';
+  b.textContent = m.name; t.textContent = m.body || ''; d.append(b, t); $('log').append(d);
   if (m.image){
     const img = new Image(); d.append(img);
     img.onload = () => $('log').scrollTop = $('log').scrollHeight;
@@ -128,6 +169,7 @@ function peer(id,theirSid){
   pc.ontrack = e => {
     const el = e.track.kind==='audio' ? p.audio : p.video;
     el.srcObject = new MediaStream([e.track]); el.play().catch(()=>{});
+    if (e.track.kind==='audio') meter(id,el.srcObject);
   };
   pc.onconnectionstatechange = () => { if (pc.connectionState==='failed') pc.restartIce(); sync(); };
   return p;
@@ -147,27 +189,41 @@ async function signal(d){
 }
 function drop(id){
   const p = peers[id]; if (!p) return;
-  p.pc.close(); p.audio.srcObject = null; p.video.remove(); delete peers[id];
+  p.pc.close(); meters[id]?.src.disconnect(); delete meters[id]; p.audio.srcObject = null; p.video.remove(); delete peers[id];
+}
+function card(n){
+  const row = document.createElement('div'), w = document.createElement('span');
+  row.className = 'row'; row.style.marginBottom = '6px'; w.className = 'who'; w.textContent = n; row.append(w);
+  return row;
 }
 function sync(){
   const state = room.presenceState(), here = {};
-  $('people').textContent = '';
+  $('people').textContent = ''; $('voice').textContent = ''; bars = {};
   for (const [id,list] of Object.entries(state)){
     const s = list[list.length-1];
-    const d = document.createElement('div');
-    const st = peers[id]?.pc.connectionState;
-    d.textContent = s.name + (s.voice ? ' 🎙' : '') + (st && s.voice ? (st==='connected' ? ' وصل' : ' در حال اتصال') : '');
-    $('people').append(d);
+    $('people').append(card(s.name));
+    if (s.voice){
+      const row = card(s.name), bar = document.createElement('div'), fill = document.createElement('i');
+      bar.className = 'bar'; bar.append(fill); row.append(bar);
+      const st = peers[id]?.pc.connectionState;
+      if (mic && id!==me){ const n = document.createElement('small'); n.textContent = st==='connected' ? 'وصل' : 'در حال اتصال'; row.firstChild.after(n); }
+      if (s.screen) row.firstChild.after(' 🖥');
+      $('voice').append(row); bars[id] = {row,fill};
+    } else delete talking[id];
     if (id!==me && s.voice && mic){ here[id]=1; peer(id,s.sid).video.hidden = !s.screen; }
   }
+  if (!$('voice').children.length) $('voice').innerHTML = '<small>کسی توی ویس نیست</small>';
   Object.keys(peers).forEach(id => here[id] || drop(id));
 }
 $('join').onclick = async () => {
   if (mic){
     stopShare(); mic.getTracks().forEach(t=>t.stop()); mic = null;
+    meters[me]?.src.disconnect(); delete meters[me]; mine = false;
+    room.send({type:'broadcast',event:'talk',payload:{id:me,on:false}});
   } else {
     try { mic = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
     catch { return alert('اجازه‌ی میکروفون داده نشد.'); }
+    meter(me,mic);
   }
   $('join').textContent = mic ? 'خروج از ویس' : 'ورود به ویس';
   $('mute').hidden = $('share').hidden = !mic;
