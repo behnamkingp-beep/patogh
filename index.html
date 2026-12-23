@@ -49,7 +49,7 @@ aside{padding-bottom:30px}.del{font-size:11px;padding:0 8px;margin-top:4px;backg
 .r9::before{background:conic-gradient(#8b7cff,transparent 30%,#8b7cff 50%,transparent 80%,#8b7cff);animation:spin .6s steps(8) infinite}
 .r10::before{background:conic-gradient(#a67c00,#ffe98a,#a67c00,#ffe98a,#a67c00);animation:spin 3s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{opacity:.3}}@keyframes wave{to{transform:scale(1.5);opacity:0}}
-dialog{background:var(--panel);color:var(--text);border:0;border-radius:16px;max-width:360px}
+dialog{overflow:auto;background:var(--panel);color:var(--text);border:0;border-radius:16px;max-width:360px}
 #cd{margin:8px 14px 0;padding:8px;text-align:center;border-radius:10px;background:var(--hi);color:#0c0d12;font-weight:700}
 #gdlg{width:360px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;direction:ltr}.grid.three{grid-template-columns:repeat(3,1fr)}.grid button{height:60px;font-size:24px}
 canvas{max-width:100%;display:block;margin:auto}
@@ -63,7 +63,7 @@ canvas{max-width:100%;display:block;margin:auto}
 <main><div id="cd" hidden></div><div id="tabs"></div><div id="panel"></div><div id="pins"></div><div id="screens"></div><div id="log"></div>
 <small id="typing"></small><small id="rep"></small><footer><input id="text" dir="auto" maxlength="2000" placeholder="پیام بنویس"><button id="send" class="go">بفرست</button><button id="pick">عکس</button><button id="poll">📊</button><button id="rec">🎤</button><input id="file" type="file" hidden></footer></main>
 </div>
-<div id="ver">Version : 7.0</div>
+<div id="ver">Version : 10.0</div>
 <script src="supabase.js"></script>
 <script>
 const db = supabase.createClient('https://btsppyxpvibhtxnhgsdq.supabase.co','sb_publishable_K-PVj2Lk1ninHUGXDVVATw_aJ6ZBfBS');
@@ -394,7 +394,7 @@ async function saveMe(change){
 }
 function picker(){
   $('rings').textContent = '';
-  for (let i=0;i<=10;i++){ const a = avatar(me,i); a.onclick = () => saveMe({ring:i}); a.style.cursor = 'pointer'; if ((prof[me]?.ring||0)===i) a.style.background = 'var(--hi)'; $('rings').append(a); }
+  for (let i=0;i<=50;i++){ const a = avatar(me,i); a.onclick = () => saveMe({ring:i}); a.style.cursor = 'pointer'; if ((prof[me]?.ring||0)===i) a.style.background = 'var(--hi)'; $('rings').append(a); }
 }
 $('modbtn').onclick = async () => {
   await meta(); $('modlist').textContent = '';
@@ -578,5 +578,6 @@ $('share').onclick = async () => {
 <script src="games2.js"></script>
 <script src="extras.js"></script>
 <script src="themes.js"></script>
+<script src="v10.js"></script>
 </body>
 </html>

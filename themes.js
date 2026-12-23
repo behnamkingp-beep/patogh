@@ -21,6 +21,10 @@ const themes = `نیمه‌شب #0c0d12 #13151d #1b1e29 #e6e8ef #8b7cff
 صورتی روشن #fff0f5 #ffffff #ffe0ec #3d1f2c #ff85ad
 آسمان #eaf6ff #ffffff #d8edff #10283d #5ab8ff`.split('\n').map(l=>{ const p = l.split(' '), c = p.splice(-5); return [p.join(' '),...c]; });
 
+for (let i=0;i<80;i++){
+  const h = (i*137)%360, light = i%4===3, f = (s,l) => { const k = n => (n+h/30)%12, a = s*Math.min(l,1-l); return '#'+[0,8,4].map(n=>Math.round(255*(l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1)))).toString(16).padStart(2,'0')).join(''); };
+  themes.push(['تم '+(i+21), f(.4,light?.95:.06), f(.4,light?.99:.11), f(.4,light?.89:.17), f(.3,light?.14:.94), f(.85,.65)]);
+}
 const M = '#log>div';
 const groups = {
   'شکل پیام': [['حبابی',`${M}{border-radius:22px 22px 6px 22px}`],['مربعی',`${M}{border-radius:0}`],['شیشه‌ای',`${M}{background:#8882;border:1px solid #8885}`],['خط‌دار',`${M}{border-inline-start:4px solid var(--hi)}`],['ساده',`${M}{background:none;padding:2px}`],['کارت سایه‌دار',`${M}{box-shadow:0 6px 16px #0007}`]],
@@ -50,7 +54,7 @@ try { if (localStorage.theme) accent(localStorage.theme); } catch {}
 const d = el('dialog'), body = el('div'); d.style.width = '440px';
 d.append(body,el('button','بستن',()=>d.close())); document.body.append(d);
 function draw(){
-  body.textContent = ''; body.append(el('h3','۲۰ تم'));
+  body.textContent = ''; body.append(el('h3','۱۰۰ تم'));
   themes.forEach(([n,bg,,,text,hi],i) => {
     const b = el('button',(i===st.t?'✓ ':'')+n,() => { st.t = i; document.body.style.background = ''; try { localStorage.removeItem('theme'); localStorage.removeItem('bg'); } catch {} save(); apply(); draw(); });
     b.style.cssText = `background:${bg};color:${text};border:2px solid ${hi};margin:3px`; body.append(b);
