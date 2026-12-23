@@ -61,7 +61,7 @@ canvas{max-width:100%;display:block;margin:auto}
 <main><div id="cd" hidden></div><div id="tabs"></div><div id="panel"></div><div id="pins"></div><div id="screens"></div><div id="log"></div>
 <small id="typing"></small><small id="rep"></small><footer><input id="text" dir="auto" maxlength="2000" placeholder="پیام بنویس"><button id="send" class="go">بفرست</button><button id="pick">عکس</button><button id="poll">📊</button><button id="rec">🎤</button><input id="file" type="file" hidden></footer></main>
 </div>
-<div id="ver">Version : 4.0</div>
+<div id="ver">Version : 4.1</div>
 <script src="supabase.js"></script>
 <script>
 const db = supabase.createClient('https://btsppyxpvibhtxnhgsdq.supabase.co','sb_publishable_K-PVj2Lk1ninHUGXDVVATw_aJ6ZBfBS');
@@ -110,11 +110,13 @@ async function meta(){
 }
 let tabKey = '';
 function tabs(){
-  const keys = [0,...rooms.map(r=>r.id)];
-  const key = JSON.stringify([keys.map(k=>[title(k),unread[k]]),cur,inRooms,prof]);
+  const keys = [0,...rooms.map(r=>r.id).filter(k=>!closed.has(k))];
+  const key = JSON.stringify([keys.map(k=>[title(k),unread[k]]),cur,inRooms,prof,[...closed]]);
   if (key===tabKey) return; tabKey = key;
   $('tabs').textContent = '';
-  keys.forEach(k => { const b = el('button',title(k)+(unread[k] ? ' ('+unread[k]+')' : ''),()=>open_(k)); if (k===cur) b.className='on'; $('tabs').append(b); });
+  keys.forEach(k => { const b = el('button',title(k)+(unread[k] ? ' ('+unread[k]+')' : ''),()=>open_(k)); if (k===cur) b.className='on';
+    if (rooms.find(r=>r.id===k)?.dm) b.append(el('span',' ✕', e => { e.stopPropagation(); closed.add(k); saveClosed(); if (cur===k) open_(0); else tabs(); }));
+    $('tabs').append(b); });
   if (admin) $('tabs').append(el('button','+ گروه', async () => {
     const n = prompt('اسم گروه؟'); if (!n) return;
     const {data,error} = await db.rpc('create_room',{n}); if (error) return alert(error.message);
@@ -126,7 +128,12 @@ function panel(){
   $('panel').textContent = '';
   const r = rooms.find(r=>r.id===cur);
   if (!admin || !r || r.dm) return;
-  $('panel').append(el('small','دعوت / حذف:'));
+  $('panel').append(el('button','🗑 حذف گروه', async () => {
+    if (!confirm('گروه «'+r.name+'» و همه‌ی پیام‌هایش برای همه پاک شود؟')) return;
+    const {data,error} = await db.from('rooms').delete().eq('id',r.id).select();
+    if (error || !data.length) return alert('حذف نشد: '+(error?.message || 'اجازه نداری'));
+    await meta(); open_(0); fetchNew();
+  }), el('small','دعوت / حذف:'));
   Object.values(prof).filter(u=>u.id!==me).forEach(u => {
     const has = inRooms.some(m=>m.room_id===cur && m.user_id===u.id);
     const b = el('button',(has?'✓ ':'+ ')+u.name, async () => {
@@ -138,7 +145,7 @@ function panel(){
   });
 }
 function open_(k){
-  cur = k; unread[k] = 0; reply = null; $('rep').textContent = '';
+  cur = k; unread[k] = 0; if (closed.delete(k)) saveClosed(); reply = null; $('rep').textContent = '';
   seen.forEach(d => d.hidden = d.room!==cur); pins();
   tabs(); $('log').scrollTop = $('log').scrollHeight;
 }
@@ -251,7 +258,7 @@ async function show(m){
   $('log').append(d); acts(d,m); d.append(d.acts);
   if (ready){
     if (m.user_id===me) beep(400);
-    else { if (d.room!==cur){ unread[d.room] = (unread[d.room]||0)+1; tabs(); } notify(m,tag); }
+    else { if (closed.delete(d.room)) saveClosed(); if (d.room!==cur){ unread[d.room] = (unread[d.room]||0)+1; tabs(); } notify(m,tag); }
   }
   if (m.image){
     const kind = m.image.split('.').pop(), isFile = m.body && m.image.endsWith(kind);
@@ -357,6 +364,9 @@ function drop(id){
   p.pc.close(); meters[id]?.src.disconnect(); delete meters[id]; p.audio.srcObject = null; p.video.remove(); delete peers[id];
 }
 const urls = {};
+let closed = new Set();
+try { closed = new Set(JSON.parse(localStorage.closed || '[]')); } catch {}
+const saveClosed = () => { try { localStorage.closed = JSON.stringify([...closed]); } catch {} };
 function avatar(id, ring = prof[id]?.ring || 0){
   const box = document.createElement('i'), path = prof[id]?.avatar; box.className = 'av r'+ring;
   if (!path){ box.append(el('em',nameOf(id)[0])); return box; }
