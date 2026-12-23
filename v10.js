@@ -52,3 +52,58 @@ for (let i=11;i<=50;i++){
 }
 document.head.append(el('style',css.join('')));
 })();
+
+// زبان سایت (۲۰ زبان)
+(() => {
+const keys = 'ورود به ویس|خروج از ویس|قطع میکروفون|وصل میکروفون|اشتراک صفحه|بفرست|عکس|پیام بنویس|دوستان|بازی‌ها و امتیاز|ظاهر سایت من|عکس و قاب من|بستن|حذف|پاسخ'.split('|');
+const L = {
+fa:['فارسی',''],
+en:['English','Join voice|Leave voice|Mute mic|Unmute mic|Share screen|Send|Photo|Write a message|Friends|Games & scores|My site look|My photo & frame|Close|Delete|Reply'],
+ar:['العربية','انضم للصوت|غادر الصوت|كتم المايك|تشغيل المايك|مشاركة الشاشة|إرسال|صورة|اكتب رسالة|الأصدقاء|الألعاب والنقاط|مظهر الموقع|صورتي وإطاري|إغلاق|حذف|رد'],
+tr:['Türkçe','Sese katıl|Sesten ayrıl|Mikrofonu kapat|Mikrofonu aç|Ekran paylaş|Gönder|Fotoğraf|Mesaj yaz|Arkadaşlar|Oyunlar ve skor|Site görünümü|Fotoğrafım|Kapat|Sil|Yanıtla'],
+az:['Azərbaycanca','Səsə qoşul|Səsdən çıx|Mikrofonu bağla|Mikrofonu aç|Ekranı paylaş|Göndər|Şəkil|Mesaj yaz|Dostlar|Oyunlar və xal|Sayt görünüşü|Şəklim|Bağla|Sil|Cavab'],
+fr:['Français','Rejoindre le vocal|Quitter le vocal|Couper le micro|Activer le micro|Partager l’écran|Envoyer|Photo|Écrire un message|Amis|Jeux et scores|Apparence|Ma photo et cadre|Fermer|Supprimer|Répondre'],
+de:['Deutsch','Sprachchat beitreten|Sprachchat verlassen|Mikro stumm|Mikro an|Bildschirm teilen|Senden|Foto|Nachricht schreiben|Freunde|Spiele & Punkte|Aussehen|Mein Foto & Rahmen|Schließen|Löschen|Antworten'],
+es:['Español','Entrar a voz|Salir de voz|Silenciar micro|Activar micro|Compartir pantalla|Enviar|Foto|Escribe un mensaje|Amigos|Juegos y puntos|Apariencia|Mi foto y marco|Cerrar|Borrar|Responder'],
+it:['Italiano','Entra in vocale|Esci dal vocale|Disattiva micro|Attiva micro|Condividi schermo|Invia|Foto|Scrivi un messaggio|Amici|Giochi e punti|Aspetto|La mia foto|Chiudi|Elimina|Rispondi'],
+pt:['Português','Entrar na voz|Sair da voz|Silenciar micro|Ativar micro|Partilhar ecrã|Enviar|Foto|Escreve uma mensagem|Amigos|Jogos e pontos|Aparência|A minha foto|Fechar|Apagar|Responder'],
+nl:['Nederlands','Voice joinen|Voice verlaten|Micro uit|Micro aan|Scherm delen|Versturen|Foto|Typ een bericht|Vrienden|Games & scores|Uiterlijk|Mijn foto & rand|Sluiten|Verwijderen|Antwoorden'],
+sv:['Svenska','Gå med i röst|Lämna röst|Stäng av mick|Sätt på mick|Dela skärm|Skicka|Foto|Skriv ett meddelande|Vänner|Spel och poäng|Utseende|Mitt foto och ram|Stäng|Ta bort|Svara'],
+pl:['Polski','Dołącz do głosu|Opuść głos|Wycisz mikrofon|Włącz mikrofon|Udostępnij ekran|Wyślij|Zdjęcie|Napisz wiadomość|Znajomi|Gry i wyniki|Wygląd|Moje zdjęcie i ramka|Zamknij|Usuń|Odpowiedz'],
+ru:['Русский','Войти в голос|Выйти из голоса|Выключить микрофон|Включить микрофон|Показать экран|Отправить|Фото|Напишите сообщение|Друзья|Игры и очки|Внешний вид|Моё фото и рамка|Закрыть|Удалить|Ответить'],
+hi:['हिन्दी','वॉइस में आएँ|वॉइस छोड़ें|माइक बंद|माइक चालू|स्क्रीन साझा करें|भेजें|फ़ोटो|संदेश लिखें|दोस्त|गेम और स्कोर|साइट का रूप|मेरी फ़ोटो|बंद करें|हटाएँ|जवाब'],
+ur:['اردو','وائس میں آئیں|وائس چھوڑیں|مائیک بند|مائیک آن|اسکرین شیئر|بھیجیں|تصویر|پیغام لکھیں|دوست|گیمز اور اسکور|سائٹ کا انداز|میری تصویر|بند کریں|حذف|جواب'],
+zh:['中文','加入语音|退出语音|静音|取消静音|共享屏幕|发送|图片|输入消息|好友|游戏与积分|网站外观|头像和边框|关闭|删除|回复'],
+ja:['日本語','ボイスに参加|ボイスを退出|ミュート|ミュート解除|画面共有|送信|写真|メッセージを入力|フレンド|ゲームとスコア|見た目|写真とフレーム|閉じる|削除|返信'],
+ko:['한국어','음성 참여|음성 나가기|마이크 끄기|마이크 켜기|화면 공유|보내기|사진|메시지 입력|친구|게임과 점수|화면 꾸미기|내 사진과 테두리|닫기|삭제|답장'],
+id:['Indonesia','Gabung suara|Keluar suara|Matikan mik|Nyalakan mik|Bagikan layar|Kirim|Foto|Tulis pesan|Teman|Game & skor|Tampilan|Foto & bingkai|Tutup|Hapus|Balas'],
+};
+let lang = 'fa';
+try { if (L[localStorage.lang]) lang = localStorage.lang; } catch {}
+const tr = fa => { const i = keys.indexOf(fa); return i<0 || lang==='fa' ? fa : L[lang][1].split('|')[i]; };
+function node(n){
+  if (n.parentElement?.closest('#log') && !n.parentElement.closest('.acts')) return;
+  if (n.nodeValue!==n._out) n._fa = n.nodeValue;
+  const [,pre,word] = n._fa.match(/^([^\p{L}]*)(.*)$/su), out = pre+tr(word);
+  n._out = out; if (n.nodeValue!==out) n.nodeValue = out;
+}
+function walk(root){
+  if (root.nodeType===3) return node(root);
+  const w = document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) node(w.currentNode);
+}
+function apply(){
+  document.documentElement.dir = ['fa','ar','ur'].includes(lang) ? 'rtl' : 'ltr';
+  $('text').placeholder = tr('پیام بنویس');
+  walk(document.body);
+}
+const s = el('select'); s.title = 'Language';
+Object.entries(L).forEach(([k,[n]]) => { const o = el('option',n); o.value = k; s.append(o); });
+s.value = lang;
+s.onchange = () => { lang = s.value; try { localStorage.lang = lang; } catch {} apply(); };
+$('gbtn').before(el('label','🌐'),s);
+new MutationObserver(list => list.forEach(m => m.type==='characterData' ? node(m.target) : m.addedNodes.forEach(walk)))
+  .observe(document.body,{childList:true,subtree:true,characterData:true});
+apply();
+$('ver').textContent = 'Version : 10.1';
+})();
