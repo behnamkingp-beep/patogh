@@ -33,15 +33,32 @@ aside{padding-bottom:30px}.del{font-size:11px;padding:0 8px;margin-top:4px;backg
 #log .acts button{font-size:12px;padding:0 6px;margin-inline-end:4px;background:transparent}#log .acts .on{background:var(--card);color:var(--text)}
 #log .q{font-size:12px;color:var(--muted);border-inline-start:3px solid var(--hi);padding-inline-start:8px}
 #panel{display:flex;gap:8px;flex-wrap:wrap;padding:6px 14px}.row input[type=range]{width:100%;padding:0}#typing,#rep{padding:0 16px;min-height:20px}
+#pins{padding:0 14px;font-size:13px;max-height:80px;overflow:auto;white-space:pre-line}select{font:inherit;background:var(--card);color:var(--text);border:0;border-radius:10px;padding:6px}
+.av{display:inline-block;position:relative;width:34px;height:34px;margin:5px;margin-inline-end:12px;vertical-align:middle;font-style:normal}
+.av img,.av em{position:relative;z-index:1;display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#2b2f40;object-fit:cover;font-style:normal}
+#log .av img{max-width:none;border-radius:50%}
+.av::before,.av::after{content:'';position:absolute;inset:-4px;border-radius:50%}
+.r1::before{background:conic-gradient(red,orange,yellow,lime,cyan,blue,magenta,red);animation:spin 2s linear infinite}
+.r2::before{background:conic-gradient(#f30,#fc0,#f60,#f00,#fc0,#f30);filter:blur(3px);animation:spin .8s linear infinite}
+.r3::before{box-shadow:0 0 6px 2px #0ff,inset 0 0 6px #0ff;animation:pulse 1.4s ease-in-out infinite}
+.r4::before{border:3px dashed #ffc857;animation:spin 4s linear infinite}
+.r5::before{border:3px solid transparent;border-top-color:#f4a;border-bottom-color:#4cf;animation:spin 1s linear infinite}
+.r6::before,.r6::after{border:2px solid #3ee08f;animation:wave 1.6s ease-out infinite}.r6::after{animation-delay:.8s}
+.r7::before{border:1px solid #667}.r7::after{inset:auto;top:-7px;left:13px;width:8px;height:8px;background:#fff;transform-origin:4px 24px;animation:spin 2s linear infinite}
+.r8::before{content:'✨';inset:-9px -9px auto auto;z-index:2;font-size:13px;animation:pulse .9s infinite}.r8::after{border:2px solid #ffd700}
+.r9::before{background:conic-gradient(#8b7cff,transparent 30%,#8b7cff 50%,transparent 80%,#8b7cff);animation:spin .6s steps(8) infinite}
+.r10::before{background:conic-gradient(#a67c00,#ffe98a,#a67c00,#ffe98a,#a67c00);animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{opacity:.3}}@keyframes wave{to{transform:scale(1.5);opacity:0}}
+dialog{background:var(--panel);color:var(--text);border:0;border-radius:16px;max-width:360px}
 </style>
 <body>
 <form id="login"><h1>پاتوق</h1><input id="email" type="email" placeholder="ایمیل" required><input id="pass" type="password" placeholder="رمز" required><button class="go">ورود</button><small id="err"></small></form>
 <div id="app" hidden>
-<aside><h2>پاتوق</h2><h3>🔊 ویس</h3><div id="voice"></div><button id="join">ورود به ویس</button><button id="mute" hidden>قطع میکروفون</button><button id="share" hidden>اشتراک صفحه</button><label><input type="checkbox" id="ptt"> Push to talk (نگه‌داشتن Space)</label><h3>دوستان</h3><div id="people"></div><button id="prof">اسم و رنگ من</button><small>چت هر ۳ روز پاک می‌شود.</small></aside>
-<main><div id="tabs"></div><div id="panel"></div><div id="screens"></div><div id="log"></div>
-<small id="typing"></small><small id="rep"></small><footer><input id="text" dir="auto" maxlength="2000" placeholder="پیام بنویس"><button id="send" class="go">بفرست</button><button id="pick">عکس</button><input id="file" type="file" accept="image/*" hidden></footer></main>
+<aside><h2>پاتوق</h2><h3>🔊 ویس</h3><div id="voice"></div><button id="join">ورود به ویس</button><button id="mute" hidden>قطع میکروفون</button><button id="share" hidden>اشتراک صفحه</button><button id="deaf">قطع صدای بقیه</button><button id="teams">🎲 قرعه‌کشی تیم</button><div id="board"></div><select id="status"><option value="">وضعیت: عادی</option><option>🎮 دارم بازی می‌کنم</option><option>☕ برمی‌گردم</option><option>⛔ مزاحم نشید</option></select><label><input type="checkbox" id="ptt"> Push to talk (نگه‌داشتن Space)</label><h3>دوستان</h3><div id="people"></div><button id="avbtn">عکس و قاب من</button><dialog id="dlg"><button id="avup">انتخاب عکس</button><input id="avfile" type="file" accept="image/*" hidden><div id="rings"></div><button id="close">بستن</button></dialog><button id="prof">اسم و رنگ من</button><small>چت هر ۳ روز پاک می‌شود.</small></aside>
+<main><div id="tabs"></div><div id="panel"></div><div id="pins"></div><div id="screens"></div><div id="log"></div>
+<small id="typing"></small><small id="rep"></small><footer><input id="text" dir="auto" maxlength="2000" placeholder="پیام بنویس"><button id="send" class="go">بفرست</button><button id="pick">عکس</button><button id="poll">📊</button><input id="file" type="file" accept="image/*" hidden></footer></main>
 </div>
-<div id="ver">Version : 3.0</div>
+<div id="ver">Version : 3.2</div>
 <script src="supabase.js"></script>
 <script>
 const db = supabase.createClient('https://btsppyxpvibhtxnhgsdq.supabase.co','sb_publishable_K-PVj2Lk1ninHUGXDVVATw_aJ6ZBfBS');
@@ -61,7 +78,7 @@ async function start(user){
   if (me) return;
   me = user.id; admin = user.email.toLowerCase()==='kjjd@gmail.com';
   $('login').hidden = true; $('app').hidden = false;
-  load(); setInterval(fetchNew, 3000);
+  load(); setInterval(fetchNew, 15000);
   await db.realtime.setAuth();
   db.channel('db').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},p=>show(p.new))
     .subscribe(s => s==='SUBSCRIBED' && load());
@@ -69,6 +86,7 @@ async function start(user){
   room.on('presence',{event:'sync'},sync).on('broadcast',{event:'signal'},p=>signal(p.payload))
     .on('broadcast',{event:'del'},p=>seen.get(p.payload.id)?.remove())
     .on('broadcast',{event:'typing'},p=>{ const x = p.payload; typers[x.id] = {room:x.room,until:Date.now()+3000}; })
+    .on('broadcast',{event:'sfx'},p=>{ if (mic && p.payload.v===vroom) sfx(p.payload.k); })
     .on('broadcast',{event:'talk'},p=>talking[p.payload.id]=p.payload.on)
     .subscribe(s => s==='SUBSCRIBED' && announce());
 }
@@ -117,19 +135,25 @@ function panel(){
 }
 function open_(k){
   cur = k; unread[k] = 0; reply = null; $('rep').textContent = '';
-  seen.forEach(d => d.hidden = d.room!==cur);
+  seen.forEach(d => d.hidden = d.room!==cur); pins();
   tabs(); $('log').scrollTop = $('log').scrollHeight;
 }
+function pins(){
+  $('pins').textContent = [...seen.values()].filter(d=>d.pin && d.room===cur && d.isConnected).map(d=>d.pin).join('\n');
+}
 function acts(d,m){
-  const k = JSON.stringify(m.reactions || {});
+  const k = JSON.stringify([m.reactions,m.pinned]);
   if (d.rk===k) return; d.rk = k;
   d.acts.textContent = '';
-  ['👍','😂','❤️','🔥'].forEach(e => {
+  const n = m.body?.startsWith('📊') ? m.body.split('\n').length-1 : 0;
+  [...['1','2','3','4'].slice(0,n),'👍','😂','❤️','🔥'].forEach(e => {
     const who = m.reactions?.[e] || [];
-    const b = el('button',e+(who.length||''), async () => { await db.rpc('react',{mid:m.id,e}); fetchNew(); });
+    const b = el('button',(e<='4' && e>='1' ? 'رأی '+e+' ' : e)+(who.length||''), async () => { await db.rpc('react',{mid:m.id,e}); fetchNew(); });
     if (who.includes(me)) b.className = 'on'; d.acts.append(b);
   });
   d.acts.append(el('button','↩ پاسخ',()=>{ reply = nameOf(m.user_id)+': '+(m.body||'📷').slice(0,80); $('rep').textContent = '↩ '+reply+'  (Esc لغو)'; $('text').focus(); }));
+  d.acts.append(el('button',m.pinned?'📌 برداشتن':'📌', async () => { await db.rpc('pin',{mid:m.id}); fetchNew(); }));
+  d.pin = m.pinned ? '📌 '+nameOf(m.user_id)+': '+(m.body||'عکس') : ''; pins();
   if (m.user_id===me) d.acts.append(el('button','حذف', async () => {
     if (!confirm('این پیام برای همه پاک شود؟')) return;
     const {data,error} = await db.from('messages').delete().eq('id',m.id).select();
@@ -192,6 +216,7 @@ async function fetchNew(){
   // پیام‌هایی که دیگر در دیتابیس نیستند از صفحه برداشته می‌شوند
   const ids = new Set(data.map(m=>m.id));
   before.forEach(id => ids.has(id) || seen.get(id).remove());
+  pins();
   ready = true;
 }
 async function load(){
@@ -210,7 +235,7 @@ async function show(m){
   const d = el('div'), b = el('b',nameOf(m.user_id)), t = el('span',m.body);
   d.room = m.room || 0; d.hidden = d.room!==cur; b.dir = t.dir = 'auto';
   b.style.color = prof[m.user_id]?.color || '';
-  d.append(b); if (m.reply){ const q = el('span',m.reply); q.className = 'q'; q.dir = 'auto'; d.append(q); }
+  b.prepend(avatar(m.user_id)); d.append(b); if (m.reply){ const q = el('span',m.reply); q.className = 'q'; q.dir = 'auto'; d.append(q); }
   d.acts = el('span'); d.acts.className = 'acts'; d.append(t); seen.set(m.id,d);
   const tag = m.user_id!==me && m.body?.includes('@'+nameOf(me));
   if (tag) d.className = 'me';
@@ -252,7 +277,7 @@ async function upload(f){
   $('file').value = '';
 }
 
-const announce = () => room.track({sid,voice:mic?vroom:false,screen:!!screen});
+const announce = () => room.track({sid,voice:mic?vroom:false,status:$('status').value,screen:!!screen});
 const applyMic = () => { if (mic) mic.getAudioTracks()[0].enabled = !muted && (!$('ptt').checked || held); };
 $('ptt').onchange = applyMic;
 document.addEventListener('keydown', e => {
@@ -320,17 +345,84 @@ function drop(id){
   const p = peers[id]; if (!p) return;
   p.pc.close(); meters[id]?.src.disconnect(); delete meters[id]; p.audio.srcObject = null; p.video.remove(); delete peers[id];
 }
+const urls = {};
+function avatar(id, ring = prof[id]?.ring || 0){
+  const box = document.createElement('i'), path = prof[id]?.avatar; box.className = 'av r'+ring;
+  if (!path){ box.append(el('em',nameOf(id)[0])); return box; }
+  const img = new Image(); img.alt = ''; box.append(img);
+  urls[path] ||= db.storage.from('photos').createSignedUrl(path,86400).then(r=>r.data?.signedUrl);
+  urls[path].then(u => u && (img.src = u));
+  return box;
+}
+async function saveMe(change){
+  const {error} = await db.from('profiles').update(change).eq('id',me);
+  if (error) return alert(error.message);
+  await meta(); picker();
+}
+function picker(){
+  $('rings').textContent = '';
+  for (let i=0;i<=10;i++){ const a = avatar(me,i); a.onclick = () => saveMe({ring:i}); a.style.cursor = 'pointer'; if ((prof[me]?.ring||0)===i) a.style.background = 'var(--hi)'; $('rings').append(a); }
+}
+$('avbtn').onclick = () => { picker(); $('dlg').showModal(); };
+$('close').onclick = () => $('dlg').close();
+$('avup').onclick = () => $('avfile').click();
+$('avfile').onchange = async () => {
+  const f = $('avfile').files[0]; if (!f) return;
+  const bmp = await createImageBitmap(f), m = Math.min(bmp.width,bmp.height), c = document.createElement('canvas');
+  c.width = c.height = 128;
+  c.getContext('2d').drawImage(bmp,(bmp.width-m)/2,(bmp.height-m)/2,m,m,0,0,128,128);
+  const blob = await new Promise(r=>c.toBlob(r,'image/jpeg',0.8));
+  const path = 'av_'+me+'_'+Date.now()+'.jpg', old = prof[me]?.avatar;
+  const {error} = await db.storage.from('photos').upload(path,blob);
+  $('avfile').value = '';
+  if (error) return alert('عکس آپلود نشد: '+error.message);
+  await saveMe({avatar:path});
+  if (old) db.storage.from('photos').remove([old]);
+};
 function card(id){
   const row = el('div'), w = el('span',nameOf(id));
-  row.className = 'row'; row.style.marginBottom = '6px'; w.className = 'who'; w.style.color = prof[id]?.color || ''; row.append(w);
+  row.className = 'row'; row.style.marginBottom = '6px'; w.className = 'who'; w.style.color = prof[id]?.color || ''; row.append(avatar(id),w);
   return row;
 }
+let inVoice = null, deaf = false;
+function tones(list){
+  const a = audio();
+  list.forEach((f,i) => {
+    const o = a.createOscillator(), g = a.createGain(), t = a.currentTime+i*.13;
+    o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.2,t); g.gain.exponentialRampToValueAtTime(.001,t+.2);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t+.22);
+  });
+}
+const sounds = {'بریم!':[392,523,659,784], 'GG':[784,659,784,1047], 'بوق':[220,220,220], 'باختیم':[392,370,349,262]};
+const sfx = k => { if (!deaf && sounds[k]) tones(sounds[k]); };
+Object.keys(sounds).forEach(k => $('board').append(el('button',k,() => {
+  if (!mic) return alert('اول وارد ویس شوید.');
+  sfx(k); room.send({type:'broadcast',event:'sfx',payload:{k,v:vroom}});
+})));
+$('deaf').onclick = () => {
+  deaf = !deaf; Object.values(peers).forEach(p => p.audio.muted = deaf);
+  if (deaf !== muted && mic) $('mute').click();
+  $('deaf').textContent = deaf ? 'وصل صدای بقیه' : 'قطع صدای بقیه'; $('deaf').className = deaf ? 'on' : '';
+};
+$('status').onchange = () => announce();
+$('teams').onclick = () => {
+  const ids = Object.entries(room.presenceState()).filter(([,l])=>mic && l.at(-1).voice===vroom).map(([id])=>id);
+  if (ids.length < 2) return alert('حداقل دو نفر باید در ویس باشند.');
+  for (let i=ids.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [ids[i],ids[j]] = [ids[j],ids[i]]; }
+  const half = Math.ceil(ids.length/2), list = a => a.map(nameOf).join('، ');
+  post({body:'🎲 تیم ۱: '+list(ids.slice(0,half))+'\nتیم ۲: '+list(ids.slice(half))});
+};
+$('poll').onclick = () => {
+  const q = prompt('سؤال نظرسنجی؟'); if (!q) return;
+  const o = prompt('گزینه‌ها را با ویرگول جدا کنید (۲ تا ۴ تا)')?.split(/[,،]/).map(x=>x.trim()).filter(Boolean).slice(0,4);
+  if (o?.length > 1) post({body:'📊 '+q+'\n'+o.map((x,i)=>(i+1)+') '+x).join('\n')});
+};
 function sync(){
   if (!room) return;
   const state = room.presenceState(), here = {};
   $('people').textContent = ''; $('voice').textContent = ''; bars = {};
   Object.keys(prof).forEach(id => {
-    const row = card(id); if (state[id]) row.append(' 🟢');
+    const row = card(id); if (state[id]) row.append(' 🟢 '+(state[id].at(-1).status||''));
     if (id!==me) row.onclick = () => {
       if (row.querySelector('button')) return;
       row.append(el('button','Send message', async e => {
@@ -355,10 +447,17 @@ function sync(){
       }
       $('voice').append(row); bars[id] = {row,fill};
     } else delete talking[id];
-    if (id!==me && same){ here[id]=1; const p = peer(id,s.sid); p.video.hidden = !s.screen; p.audio.volume = vols[id] ?? 1; }
+    if (id!==me && same){ here[id]=1; const p = peer(id,s.sid); p.audio.muted = deaf; p.video.hidden = !s.screen; p.audio.volume = vols[id] ?? 1; }
   }
   if (!$('voice').children.length) $('voice').append(el('small','کسی توی ویس نیست'));
   Object.keys(peers).forEach(id => here[id] || drop(id));
+  if (!mic) inVoice = null;
+  else {
+    const now = Object.keys(here);
+    if (inVoice && now.some(id=>!inVoice.includes(id))) tones([523,784]);
+    else if (inVoice && inVoice.some(id=>!here[id])) tones([784,523]);
+    inVoice = now;
+  }
 }
 $('join').onclick = async () => {
   if (mic){
