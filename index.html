@@ -27,6 +27,8 @@ main{display:flex;flex-direction:column;min-height:0}
 .row.talk{box-shadow:0 0 0 2px var(--on)}
 footer{display:flex;gap:8px;padding:14px}#text{flex:1;min-width:0}
 small{color:var(--muted)}[hidden]{display:none!important}
+#ver{position:fixed;right:12px;bottom:4px;font-size:11px;color:var(--muted);direction:ltr}
+aside{padding-bottom:30px}.del{font-size:11px;padding:0 8px;margin-top:4px;background:transparent;color:var(--muted)}
 </style>
 <body>
 <form id="login"><h1>پاتوق</h1><input id="email" type="email" placeholder="ایمیل" required><input id="pass" type="password" placeholder="رمز" required><button class="go">ورود</button><small id="err"></small></form>
@@ -35,6 +37,7 @@ small{color:var(--muted)}[hidden]{display:none!important}
 <main><div id="screens"></div><div id="log"></div>
 <footer><input id="text" dir="auto" maxlength="2000" placeholder="پیام بنویس"><button id="send" class="go">بفرست</button><button id="pick">عکس</button><input id="file" type="file" accept="image/*" hidden></footer></main>
 </div>
+<div id="ver">Version : 2.0</div>
 <script src="supabase.js"></script>
 <script>
 const db = supabase.createClient('https://btsppyxpvibhtxnhgsdq.supabase.co','sb_publishable_K-PVj2Lk1ninHUGXDVVATw_aJ6ZBfBS');
@@ -60,10 +63,11 @@ async function start(user){
     .subscribe(s => s==='SUBSCRIBED' && load());
   room = db.channel('room',{config:{private:true,presence:{key:me}}});
   room.on('presence',{event:'sync'},sync).on('broadcast',{event:'signal'},p=>signal(p.payload))
+    .on('broadcast',{event:'del'},p=>seen.get(p.payload.id)?.remove())
     .on('broadcast',{event:'talk'},p=>talking[p.payload.id]=p.payload.on)
     .subscribe(s => s==='SUBSCRIBED' && announce());
 }
-const seen = new Set();
+const seen = new Map();
 let ready = false, ac, meters = {}, bars = {}, talking = {}, mine = false;
 const audio = () => { ac ||= new AudioContext(); ac.resume(); return ac; };
 document.addEventListener('pointerdown', audio); document.addEventListener('keydown', audio);
@@ -73,6 +77,22 @@ function beep(freq){
   g.gain.setValueAtTime(.15,t); g.gain.exponentialRampToValueAtTime(.001,t+.25);
   o.connect(g).connect(a.destination); o.start(t); o.stop(t+.25);
 }
+function chime(){
+  const a = audio(), t = a.currentTime;
+  [659,988,1319].forEach((f,i) => {
+    const o = a.createOscillator(), g = a.createGain(), at = t+i*.11;
+    o.frequency.value = f; g.gain.setValueAtTime(.001,at);
+    g.gain.exponentialRampToValueAtTime(.2,at+.02); g.gain.exponentialRampToValueAtTime(.001,at+.45);
+    o.connect(g).connect(a.destination); o.start(at); o.stop(at+.5);
+  });
+}
+function notify(m){
+  chime();
+  if (window.Notification?.permission !== 'granted' || document.hasFocus()) return;
+  const n = new Notification(m.name,{body:m.body || '📷 عکس',silent:true});
+  n.onclick = () => { window.focus(); n.close(); };
+}
+document.addEventListener('click', () => { if (window.Notification?.permission === 'default') Notification.requestPermission(); });
 function meter(id,stream){
   const an = audio().createAnalyser(); an.fftSize = 512;
   const src = ac.createMediaStreamSource(stream); src.connect(an);
@@ -93,9 +113,13 @@ setInterval(() => {
   }
 },100);
 async function fetchNew(){
+  const before = [...seen.keys()];
   const {data,error} = await db.from('messages').select().order('id',{ascending:false}).limit(200);
   if (error) return console.error(error);
   data.reverse().forEach(show);
+  // پیام‌هایی که دیگر در دیتابیس نیستند از صفحه برداشته می‌شوند
+  const ids = new Set(data.map(m=>m.id));
+  before.forEach(id => ids.has(id) || seen.get(id).remove());
   ready = true;
 }
 async function load(){
@@ -109,11 +133,21 @@ async function load(){
   if (old.length) db.storage.from('photos').remove(old);
 }
 async function show(m){
-  if (seen.has(m.id)) return; seen.add(m.id);
-  if (ready) beep(m.user_id===me ? 400 : 700);
+  if (seen.has(m.id)) return;
+  if (ready){ if (m.user_id===me) beep(400); else notify(m); }
   const d = document.createElement('div'), b = document.createElement('b');
   const t = document.createElement('span'); b.dir = t.dir = 'auto';
-  b.textContent = m.name; t.textContent = m.body || ''; d.append(b, t); $('log').append(d);
+  b.textContent = m.name; t.textContent = m.body || ''; d.append(b, t); $('log').append(d); seen.set(m.id,d);
+  if (m.user_id===me){
+    const x = document.createElement('button'); x.className = 'del'; x.textContent = 'حذف'; d.append(x);
+    x.onclick = async () => {
+      if (!confirm('این پیام برای همه پاک شود؟')) return;
+      const {data,error} = await db.from('messages').delete().eq('id',m.id).select();
+      if (error || !data.length) return alert('پاک نشد: ' + (error?.message || 'اجازه نداری'));
+      if (m.image) db.storage.from('photos').remove([m.image]);
+      d.remove(); room.send({type:'broadcast',event:'del',payload:{id:m.id}});
+    };
+  }
   if (m.image){
     const img = new Image(); d.append(img);
     img.onload = () => $('log').scrollTop = $('log').scrollHeight;
@@ -239,6 +273,7 @@ function stopShare(){
   if (!screen) return;
   screen.getTracks().forEach(t=>t.stop()); screen = null;
   Object.values(peers).forEach(p => { if (p.sender) p.pc.removeTrack(p.sender); p.sender = null; });
+  $('mine').remove();
   $('share').textContent = 'اشتراک صفحه'; announce();
 }
 $('share').onclick = async () => {
@@ -247,6 +282,8 @@ $('share').onclick = async () => {
   catch { return; }
   const t = screen.getVideoTracks()[0]; t.onended = stopShare;
   Object.values(peers).forEach(p => p.sender = p.pc.addTrack(t,screen));
+  const v = document.createElement('video'); v.id = 'mine'; v.muted = v.autoplay = v.playsInline = true;
+  v.srcObject = screen; v.ondblclick = () => v.requestFullscreen(); $('screens').prepend(v);
   $('share').textContent = 'توقف اشتراک'; announce();
 };
 </script>
