@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>پاتوق</title>
+<style>
+:root{--bg:#14213d;--panel:#1d2d50;--text:#eef2f7;--muted:#9fb0cc;--hi:#ffc857}
+*{box-sizing:border-box}body{margin:0;height:100vh;background:var(--bg);color:var(--text);font:15px/1.7 Tahoma,sans-serif}
+input,button{font:inherit;border:0;border-radius:6px;padding:8px 12px}
+input{background:#fff;color:#111}button{background:var(--panel);color:var(--text);cursor:pointer;border:1px solid #46598a}
+button.on,.go{background:var(--hi);color:#14213d;border-color:var(--hi)}
+#login{max-width:320px;margin:15vh auto;display:grid;gap:10px;padding:16px}
+#app{display:grid;grid-template-columns:260px 1fr;height:100vh}
+aside{background:var(--panel);padding:16px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+main{display:flex;flex-direction:column;min-height:0}
+#screens{display:flex;gap:8px;flex-wrap:wrap;max-height:60vh;overflow:auto}
+#screens video{flex:1 1 420px;max-width:100%;max-height:58vh;background:#000}
+#log{flex:1;overflow:auto;padding:16px}#log div{margin-bottom:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+#log b{color:var(--hi);margin-inline-end:8px}#log img{display:block;max-width:min(360px,100%);border-radius:6px}
+footer{display:flex;gap:8px;padding:12px}#text{flex:1;min-width:0}
+small{color:var(--muted)}[hidden]{display:none!important}
+</style>
+<body>
+<form id="login"><h1>پاتوق</h1><input id="email" type="email" placeholder="ایمیل" required><input id="pass" type="password" placeholder="رمز" required><button class="go">ورود</button><small id="err"></small></form>
+<div id="app" hidden>
+<aside><h2>ویس</h2><button id="join">ورود به ویس</button><button id="mute" hidden>قطع میکروفون</button><button id="share" hidden>اشتراک صفحه</button><div id="people"></div><small>چت هر ۳ روز پاک می‌شود.</small></aside>
+<main><div id="screens"></div><div id="log"></div>
+<footer><input id="text" maxlength="2000" placeholder="پیام بنویس"><button id="send" class="go">بفرست</button><button id="pick">عکس</button><input id="file" type="file" accept="image/*" hidden></footer></main>
+</div>
+<script src="supabase.js"></script>
+<script>
+const db = supabase.createClient('https://btsppyxpvibhtxnhgsdq.supabase.co','sb_publishable_K-PVj2Lk1ninHUGXDVVATw_aJ6ZBfBS');
+const $ = id => document.getElementById(id);
+const ice = {iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
+const sid = crypto.randomUUID(), peers = {};
+let me, name, room, mic, screen;
+
+$('login').onsubmit = async e => {
+  e.preventDefault();
+  const {data,error} = await db.auth.signInWithPassword({email:$('email').value,password:$('pass').value});
+  if (error) $('err').textContent = 'ورود نشد: ' + error.message; else start(data.user);
+};
+db.auth.getSession().then(({data}) => data.session && start(data.session.user));
+
+async function start(user){
+  if (me) return;
+  me = user.id; name = user.email.split('@')[0];
+  $('login').hidden = true; $('app').hidden = false;
+  await db.realtime.setAuth();
+  db.channel('db').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},p=>show(p.new))
+    .subscribe(s => s==='SUBSCRIBED' && load());
+  room = db.channel('room',{config:{private:true,presence:{key:me}}});
+  room.on('presence',{event:'sync'},sync).on('broadcast',{event:'signal'},p=>signal(p.payload))
+    .subscribe(s => s==='SUBSCRIBED' && announce());
+}
+const seen = new Set();
+async function load(){
+  const {data} = await db.from('messages').select().order('id',{ascending:false}).limit(200);
+  if (!data) return;
+  data.reverse().forEach(show);
+  // عکس‌هایی که پیامشان پاک شده حذف می‌شوند
+  const all = await db.from('messages').select('image').not('image','is',null);
+  const files = await db.storage.from('photos').list('',{limit:1000});
+  if (all.error || files.error) return;
+  const used = new Set(all.data.map(m=>m.image));
+  const old = files.data.map(f=>f.name).filter(n=>!used.has(n) && Date.now()-parseInt(n) > 3600000);
+  if (old.length) db.storage.from('photos').remove(old);
+}
+async function show(m){
+  if (seen.has(m.id)) return; seen.add(m.id);
+  const d = document.createElement('div'), b = document.createElement('b');
+  b.textContent = m.name; d.append(b, m.body || ''); $('log').append(d);
+  if (m.image){
+    const img = new Image(); d.append(img);
+    img.onload = () => $('log').scrollTop = $('log').scrollHeight;
+    const {data} = await db.storage.from('photos').createSignedUrl(m.image,86400);
+    if (data) img.src = data.signedUrl;
+  }
+  $('log').scrollTop = $('log').scrollHeight;
+}
+async function post(row){
+  const {error} = await db.from('messages').insert({name,...row});
+  if (error) alert('ارسال نشد: ' + error.message);
+  return !error;
+}
+$('send').onclick = async () => {
+  const t = $('text').value.trim();
+  if (t && await post({body:t})) $('text').value = '';
+};
+$('text').onkeydown = e => { if (e.key==='Enter' && !e.isComposing) $('send').click(); };
+$('pick').onclick = () => $('file').click();
+$('file').onchange = () => $('file').files[0] && upload($('file').files[0]);
+document.onpaste = e => { const f = e.clipboardData.files[0]; if (me && f) upload(f); };
+async function upload(f){
+  const bmp = await createImageBitmap(f), k = Math.min(1,1280/Math.max(bmp.width,bmp.height));
+  const c = document.createElement('canvas'); c.width = bmp.width*k; c.height = bmp.height*k;
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  const blob = await new Promise(r=>c.toBlob(r,'image/jpeg',0.75));
+  const path = Date.now()+'-'+crypto.randomUUID()+'.jpg';
+  const {error} = await db.storage.from('photos').upload(path,blob);
+  if (error) alert('عکس ارسال نشد: ' + error.message); else post({image:path});
+  $('file').value = '';
+}
+
+const announce = () => room.track({sid,name,voice:!!mic,screen:!!screen});
+const send = (to,p,data) => room.send({type:'broadcast',event:'signal',payload:{to,toSid:p.sid,from:me,sid,...data}});
+
+function peer(id,theirSid){
+  if (peers[id]?.sid === theirSid) return peers[id];
+  drop(id);
+  const pc = new RTCPeerConnection(ice);
+  const p = peers[id] = {pc,sid:theirSid,audio:new Audio(),video:document.createElement('video'),making:false,ignore:false};
+  p.audio.autoplay = p.video.autoplay = p.video.muted = true;
+  p.video.playsInline = true; p.video.hidden = true;
+  p.video.ondblclick = () => p.video.requestFullscreen();
+  $('screens').append(p.video);
+  mic.getTracks().forEach(t=>pc.addTrack(t,mic));
+  if (screen) p.sender = pc.addTrack(screen.getVideoTracks()[0],screen);
+  pc.onnegotiationneeded = async () => {
+    try { p.making = true; await pc.setLocalDescription(); send(id,p,{desc:pc.localDescription}); }
+    finally { p.making = false; }
+  };
+  pc.onicecandidate = e => e.candidate && send(id,p,{cand:e.candidate});
+  pc.ontrack = e => {
+    const el = e.track.kind==='audio' ? p.audio : p.video;
+    el.srcObject = new MediaStream([e.track]); el.play().catch(()=>{});
+  };
+  pc.onconnectionstatechange = () => { if (pc.connectionState==='failed') pc.restartIce(); sync(); };
+  return p;
+}
+async function signal(d){
+  if (d.to!==me || d.toSid!==sid || !mic) return;
+  const p = peer(d.from,d.sid), pc = p.pc;
+  try {
+    if (d.desc){
+      const clash = d.desc.type==='offer' && (p.making || pc.signalingState!=='stable');
+      p.ignore = clash && me < d.from;
+      if (p.ignore) return;
+      await pc.setRemoteDescription(d.desc);
+      if (d.desc.type==='offer'){ await pc.setLocalDescription(); send(d.from,p,{desc:pc.localDescription}); }
+    } else if (d.cand) await pc.addIceCandidate(d.cand).catch(e=>{ if(!p.ignore) throw e; });
+  } catch(e){ console.error(e); }
+}
+function drop(id){
+  const p = peers[id]; if (!p) return;
+  p.pc.close(); p.audio.srcObject = null; p.video.remove(); delete peers[id];
+}
+function sync(){
+  const state = room.presenceState(), here = {};
+  $('people').textContent = '';
+  for (const [id,list] of Object.entries(state)){
+    const s = list[list.length-1];
+    const d = document.createElement('div');
+    const st = peers[id]?.pc.connectionState;
+    d.textContent = s.name + (s.voice ? ' 🎙' : '') + (st && s.voice ? (st==='connected' ? ' وصل' : ' در حال اتصال') : '');
+    $('people').append(d);
+    if (id!==me && s.voice && mic){ here[id]=1; peer(id,s.sid).video.hidden = !s.screen; }
+  }
+  Object.keys(peers).forEach(id => here[id] || drop(id));
+}
+$('join').onclick = async () => {
+  if (mic){
+    stopShare(); mic.getTracks().forEach(t=>t.stop()); mic = null;
+  } else {
+    try { mic = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
+    catch { return alert('اجازه‌ی میکروفون داده نشد.'); }
+  }
+  $('join').textContent = mic ? 'خروج از ویس' : 'ورود به ویس';
+  $('mute').hidden = $('share').hidden = !mic;
+  $('mute').textContent = 'قطع میکروفون'; $('mute').className = '';
+  await announce(); sync();
+};
+$('mute').onclick = () => {
+  const t = mic.getAudioTracks()[0]; t.enabled = !t.enabled;
+  $('mute').textContent = t.enabled ? 'قطع میکروفون' : 'وصل میکروفون';
+  $('mute').className = t.enabled ? '' : 'on';
+};
+function stopShare(){
+  if (!screen) return;
+  screen.getTracks().forEach(t=>t.stop()); screen = null;
+  Object.values(peers).forEach(p => { if (p.sender) p.pc.removeTrack(p.sender); p.sender = null; });
+  $('share').textContent = 'اشتراک صفحه'; announce();
+}
+$('share').onclick = async () => {
+  if (screen) return stopShare();
+  try { screen = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:15,width:{max:1280}}}); }
+  catch { return; }
+  const t = screen.getVideoTracks()[0]; t.onended = stopShare;
+  Object.values(peers).forEach(p => p.sender = p.pc.addTrack(t,screen));
+  $('share').textContent = 'توقف اشتراک'; announce();
+};
+</script>
+</body>
+</html>
