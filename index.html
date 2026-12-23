@@ -50,15 +50,18 @@ aside{padding-bottom:30px}.del{font-size:11px;padding:0 8px;margin-top:4px;backg
 .r10::before{background:conic-gradient(#a67c00,#ffe98a,#a67c00,#ffe98a,#a67c00);animation:spin 3s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{opacity:.3}}@keyframes wave{to{transform:scale(1.5);opacity:0}}
 dialog{background:var(--panel);color:var(--text);border:0;border-radius:16px;max-width:360px}
+#cd{margin:8px 14px 0;padding:8px;text-align:center;border-radius:10px;background:var(--hi);color:#0c0d12;font-weight:700}
+#gdlg{width:360px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;direction:ltr}.grid.three{grid-template-columns:repeat(3,1fr)}.grid button{height:60px;font-size:24px}
+canvas{max-width:100%;display:block;margin:auto}
 </style>
 <body>
 <form id="login"><h1>پاتوق</h1><input id="email" type="email" placeholder="ایمیل" required><input id="pass" type="password" placeholder="رمز" required><button class="go">ورود</button><small id="err"></small></form>
 <div id="app" hidden>
-<aside><h2>پاتوق</h2><h3>🔊 ویس</h3><div id="voice"></div><button id="join">ورود به ویس</button><button id="mute" hidden>قطع میکروفون</button><button id="share" hidden>اشتراک صفحه</button><button id="deaf">قطع صدای بقیه</button><button id="teams">🎲 قرعه‌کشی تیم</button><div id="board"></div><select id="status"><option value="">وضعیت: عادی</option><option>🎮 دارم بازی می‌کنم</option><option>☕ برمی‌گردم</option><option>⛔ مزاحم نشید</option></select><label><input type="checkbox" id="ptt"> Push to talk (نگه‌داشتن Space)</label><h3>دوستان</h3><div id="people"></div><button id="avbtn">عکس و قاب من</button><dialog id="dlg"><button id="avup">انتخاب عکس</button><input id="avfile" type="file" accept="image/*" hidden><div id="rings"></div><button id="close">بستن</button></dialog><button id="prof">اسم و رنگ من</button><small>چت هر ۳ روز پاک می‌شود.</small></aside>
-<main><div id="tabs"></div><div id="panel"></div><div id="pins"></div><div id="screens"></div><div id="log"></div>
-<small id="typing"></small><small id="rep"></small><footer><input id="text" dir="auto" maxlength="2000" placeholder="پیام بنویس"><button id="send" class="go">بفرست</button><button id="pick">عکس</button><button id="poll">📊</button><input id="file" type="file" accept="image/*" hidden></footer></main>
+<aside><h2>پاتوق</h2><h3>🔊 ویس</h3><div id="voice"></div><button id="join">ورود به ویس</button><button id="mute" hidden>قطع میکروفون</button><button id="share" hidden>اشتراک صفحه</button><button id="deaf">قطع صدای بقیه</button><button id="teams">🎲 قرعه‌کشی تیم</button><div id="board"></div><select id="status"><option value="">وضعیت: عادی</option><option>🎮 دارم بازی می‌کنم</option><option>☕ برمی‌گردم</option><option>⛔ مزاحم نشید</option></select><label><input type="checkbox" id="ptt"> Push to talk (نگه‌داشتن Space)</label><h3>دوستان</h3><div id="people"></div><button id="gbtn">🎮 بازی‌ها و امتیاز</button><button id="newcd">⏰ شمارش معکوس</button><select id="jingle"><option value="0">صدای ورود من: ۱</option><option value="1">صدای ورود ۲</option><option value="2">صدای ورود ۳</option><option value="3">صدای ورود ۴</option></select><label>رنگ تم <input id="theme" type="color" value="#8b7cff"></label><dialog id="gdlg"><div id="menu"></div><div id="game"></div><button id="gclose">بستن</button></dialog><button id="avbtn">عکس و قاب من</button><dialog id="dlg"><button id="avup">انتخاب عکس</button><input id="avfile" type="file" accept="image/*" hidden><div id="crop" hidden><canvas id="cv" width="128" height="128"></canvas><label>چپ/راست<input id="cx" type="range" max="1" step=".01"></label> <label>بالا/پایین<input id="cy" type="range" max="1" step=".01"></label> <label>زوم<input id="cz" type="range" min="1" max="4" step=".05"></label><button id="cok" class="go">ذخیره عکس</button></div><div id="rings"></div><button id="close">بستن</button></dialog><button id="prof">اسم و رنگ من</button><small>چت خودکار پاک می‌شود؛ 📌 می‌ماند.</small></aside>
+<main><div id="cd" hidden></div><div id="tabs"></div><div id="panel"></div><div id="pins"></div><div id="screens"></div><div id="log"></div>
+<small id="typing"></small><small id="rep"></small><footer><input id="text" dir="auto" maxlength="2000" placeholder="پیام بنویس"><button id="send" class="go">بفرست</button><button id="pick">عکس</button><button id="poll">📊</button><button id="rec">🎤</button><input id="file" type="file" hidden></footer></main>
 </div>
-<div id="ver">Version : 3.2</div>
+<div id="ver">Version : 4.0</div>
 <script src="supabase.js"></script>
 <script>
 const db = supabase.createClient('https://btsppyxpvibhtxnhgsdq.supabase.co','sb_publishable_K-PVj2Lk1ninHUGXDVVATw_aJ6ZBfBS');
@@ -86,6 +89,7 @@ async function start(user){
   room.on('presence',{event:'sync'},sync).on('broadcast',{event:'signal'},p=>signal(p.payload))
     .on('broadcast',{event:'del'},p=>seen.get(p.payload.id)?.remove())
     .on('broadcast',{event:'typing'},p=>{ const x = p.payload; typers[x.id] = {room:x.room,until:Date.now()+3000}; })
+    .on('broadcast',{event:'shared'},()=>loadShared())
     .on('broadcast',{event:'sfx'},p=>{ if (mic && p.payload.v===vroom) sfx(p.payload.k); })
     .on('broadcast',{event:'talk'},p=>talking[p.payload.id]=p.payload.on)
     .subscribe(s => s==='SUBSCRIBED' && announce());
@@ -142,7 +146,8 @@ function pins(){
   $('pins').textContent = [...seen.values()].filter(d=>d.pin && d.room===cur && d.isConnected).map(d=>d.pin).join('\n');
 }
 function acts(d,m){
-  const k = JSON.stringify([m.reactions,m.pinned]);
+  const k = JSON.stringify([m.reactions,m.pinned,m.body]);
+  if (d.t) d.t.textContent = m.body || '';
   if (d.rk===k) return; d.rk = k;
   d.acts.textContent = '';
   const n = m.body?.startsWith('📊') ? m.body.split('\n').length-1 : 0;
@@ -154,6 +159,10 @@ function acts(d,m){
   d.acts.append(el('button','↩ پاسخ',()=>{ reply = nameOf(m.user_id)+': '+(m.body||'📷').slice(0,80); $('rep').textContent = '↩ '+reply+'  (Esc لغو)'; $('text').focus(); }));
   d.acts.append(el('button',m.pinned?'📌 برداشتن':'📌', async () => { await db.rpc('pin',{mid:m.id}); fetchNew(); }));
   d.pin = m.pinned ? '📌 '+nameOf(m.user_id)+': '+(m.body||'عکس') : ''; pins();
+  if (m.user_id===me && !m.image) d.acts.append(el('button','✏️', async () => {
+    const body = prompt('ویرایش پیام',d.t.textContent)?.trim(); if (!body) return;
+    const {error} = await db.from('messages').update({body}).eq('id',m.id); if (error) alert(error.message); else fetchNew();
+  }));
   if (m.user_id===me) d.acts.append(el('button','حذف', async () => {
     if (!confirm('این پیام برای همه پاک شود؟')) return;
     const {data,error} = await db.from('messages').delete().eq('id',m.id).select();
@@ -236,7 +245,7 @@ async function show(m){
   d.room = m.room || 0; d.hidden = d.room!==cur; b.dir = t.dir = 'auto';
   b.style.color = prof[m.user_id]?.color || '';
   b.prepend(avatar(m.user_id)); d.append(b); if (m.reply){ const q = el('span',m.reply); q.className = 'q'; q.dir = 'auto'; d.append(q); }
-  d.acts = el('span'); d.acts.className = 'acts'; d.append(t); seen.set(m.id,d);
+  d.acts = el('span'); d.acts.className = 'acts'; d.t = t; d.append(t); seen.set(m.id,d);
   const tag = m.user_id!==me && m.body?.includes('@'+nameOf(me));
   if (tag) d.className = 'me';
   $('log').append(d); acts(d,m); d.append(d.acts);
@@ -245,10 +254,12 @@ async function show(m){
     else { if (d.room!==cur){ unread[d.room] = (unread[d.room]||0)+1; tabs(); } notify(m,tag); }
   }
   if (m.image){
-    const img = new Image(); d.insertBefore(img,d.acts);
-    img.onload = () => $('log').scrollTop = $('log').scrollHeight;
-    const {data} = await db.storage.from('photos').createSignedUrl(m.image,86400);
-    if (data) img.src = data.signedUrl;
+    const kind = m.image.split('.').pop(), isFile = m.body && m.image.endsWith(kind);
+    const media = kind==='webm' ? el('audio') : isFile && kind!=='jpg' ? el('a','📎 دانلود '+m.body) : new Image();
+    d.insertBefore(media,d.acts);
+    const {data} = await db.storage.from('photos').createSignedUrl(m.image,86400,media.tagName==='A' ? {download:m.body} : undefined);
+    if (!data) return;
+    if (media.tagName==='A') media.href = data.signedUrl; else { media.controls = true; media.onload = () => $('log').scrollTop = $('log').scrollHeight; media.src = data.signedUrl; }
   }
   $('log').scrollTop = $('log').scrollHeight;
 }
@@ -264,7 +275,7 @@ $('send').onclick = async () => {
 };
 $('text').onkeydown = e => { if (e.key==='Enter' && !e.isComposing) $('send').click(); };
 $('pick').onclick = () => $('file').click();
-$('file').onchange = () => $('file').files[0] && upload($('file').files[0]);
+$('file').onchange = () => { const f = $('file').files[0]; if (!f) return; if (f.type.startsWith('image/')) upload(f); else sendFile(f,f.name); $('file').value = ''; };
 document.onpaste = e => { const f = e.clipboardData.files[0]; if (me && f) upload(f); };
 async function upload(f){
   const bmp = await createImageBitmap(f), k = Math.min(1,1280/Math.max(bmp.width,bmp.height));
@@ -277,7 +288,7 @@ async function upload(f){
   $('file').value = '';
 }
 
-const announce = () => room.track({sid,voice:mic?vroom:false,status:$('status').value,screen:!!screen});
+const announce = () => room.track({sid,voice:mic?vroom:false,status:$('status').value,jingle:+$('jingle').value,screen:!!screen});
 const applyMic = () => { if (mic) mic.getAudioTracks()[0].enabled = !muted && (!$('ptt').checked || held); };
 $('ptt').onchange = applyMic;
 document.addEventListener('keydown', e => {
@@ -366,18 +377,40 @@ function picker(){
 $('avbtn').onclick = () => { picker(); $('dlg').showModal(); };
 $('close').onclick = () => $('dlg').close();
 $('avup').onclick = () => $('avfile').click();
+let pic;
+function draw(){
+  const c = $('cv'), m = Math.min(pic.width,pic.height)/+$('cz').value;
+  c.getContext('2d').drawImage(pic,(pic.width-m)*$('cx').value,(pic.height-m)*$('cy').value,m,m,0,0,128,128);
+}
+$('cx').oninput = $('cy').oninput = $('cz').oninput = draw;
 $('avfile').onchange = async () => {
   const f = $('avfile').files[0]; if (!f) return;
-  const bmp = await createImageBitmap(f), m = Math.min(bmp.width,bmp.height), c = document.createElement('canvas');
-  c.width = c.height = 128;
-  c.getContext('2d').drawImage(bmp,(bmp.width-m)/2,(bmp.height-m)/2,m,m,0,0,128,128);
-  const blob = await new Promise(r=>c.toBlob(r,'image/jpeg',0.8));
+  pic = await createImageBitmap(f); $('avfile').value = '';
+  $('cx').value = $('cy').value = .5; $('cz').value = 1; $('crop').hidden = false; draw();
+};
+$('cok').onclick = async () => {
+  const blob = await new Promise(r=>$('cv').toBlob(r,'image/jpeg',0.85));
   const path = 'av_'+me+'_'+Date.now()+'.jpg', old = prof[me]?.avatar;
   const {error} = await db.storage.from('photos').upload(path,blob);
-  $('avfile').value = '';
   if (error) return alert('عکس آپلود نشد: '+error.message);
-  await saveMe({avatar:path});
+  $('crop').hidden = true; await saveMe({avatar:path});
   if (old) db.storage.from('photos').remove([old]);
+};
+async function sendFile(f,label){
+  if (f.size > 2000000) return alert('فایل باید کمتر از ۲ مگابایت باشد.');
+  const ext = (label.split('.').pop().match(/^[a-z0-9]{1,5}$/i)||['bin'])[0];
+  const path = Date.now()+'-'+crypto.randomUUID()+'.'+ext;
+  const {error} = await db.storage.from('photos').upload(path,f);
+  if (error) alert('ارسال نشد: '+error.message); else post({image:path,body:label});
+}
+let recorder;
+$('rec').onclick = async () => {
+  if (recorder) return recorder.stop();
+  let st; try { st = await navigator.mediaDevices.getUserMedia({audio:true}); } catch { return alert('میکروفون در دسترس نیست.'); }
+  const parts = [], r = recorder = new MediaRecorder(st,{audioBitsPerSecond:32000});
+  r.ondataavailable = e => parts.push(e.data);
+  r.onstop = () => { st.getTracks().forEach(t=>t.stop()); recorder = null; $('rec').textContent = '🎤'; sendFile(new Blob(parts,{type:'audio/webm'}),'voice.webm'); };
+  r.start(); $('rec').textContent = '⏹ ارسال'; setTimeout(()=>r.state==='recording' && r.stop(),60000);
 };
 function card(id){
   const row = el('div'), w = el('span',nameOf(id));
@@ -405,6 +438,8 @@ $('deaf').onclick = () => {
   $('deaf').textContent = deaf ? 'وصل صدای بقیه' : 'قطع صدای بقیه'; $('deaf').className = deaf ? 'on' : '';
 };
 $('status').onchange = () => announce();
+const jingles = [[523,784],[660,880,1100],[392,392,784],[988,740,988]];
+$('jingle').onchange = () => { tones(jingles[$('jingle').value]); announce(); };
 $('teams').onclick = () => {
   const ids = Object.entries(room.presenceState()).filter(([,l])=>mic && l.at(-1).voice===vroom).map(([id])=>id);
   if (ids.length < 2) return alert('حداقل دو نفر باید در ویس باشند.');
@@ -454,7 +489,8 @@ function sync(){
   if (!mic) inVoice = null;
   else {
     const now = Object.keys(here);
-    if (inVoice && now.some(id=>!inVoice.includes(id))) tones([523,784]);
+    const newId = inVoice && now.find(id=>!inVoice.includes(id));
+    if (newId) tones(jingles[state[newId]?.at(-1).jingle || 0]);
     else if (inVoice && inVoice.some(id=>!here[id])) tones([784,523]);
     inVoice = now;
   }
@@ -497,5 +533,6 @@ $('share').onclick = async () => {
   $('share').textContent = 'توقف اشتراک'; announce();
 };
 </script>
+<script src="games.js"></script>
 </body>
 </html>
