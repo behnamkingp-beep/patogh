@@ -53,15 +53,16 @@ dialog{background:var(--panel);color:var(--text);border:0;border-radius:16px;max
 #cd{margin:8px 14px 0;padding:8px;text-align:center;border-radius:10px;background:var(--hi);color:#0c0d12;font-weight:700}
 #gdlg{width:360px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;direction:ltr}.grid.three{grid-template-columns:repeat(3,1fr)}.grid button{height:60px;font-size:24px}
 canvas{max-width:100%;display:block;margin:auto}
+#log video{display:block;max-width:min(420px,100%);border-radius:8px}#cd{cursor:pointer}
 </style>
 <body>
 <form id="login"><h1>پاتوق</h1><input id="email" type="email" placeholder="ایمیل" required><input id="pass" type="password" placeholder="رمز" required><button class="go">ورود</button><small id="err"></small></form>
 <div id="app" hidden>
-<aside><h2>پاتوق</h2><h3>🔊 ویس</h3><div id="voice"></div><button id="join">ورود به ویس</button><button id="mute" hidden>قطع میکروفون</button><button id="share" hidden>اشتراک صفحه</button><button id="deaf">قطع صدای بقیه</button><button id="teams">🎲 قرعه‌کشی تیم</button><div id="board"></div><select id="status"><option value="">وضعیت: عادی</option><option>🎮 دارم بازی می‌کنم</option><option>☕ برمی‌گردم</option><option>⛔ مزاحم نشید</option></select><label><input type="checkbox" id="ptt"> Push to talk (نگه‌داشتن Space)</label><h3>دوستان</h3><div id="people"></div><button id="gbtn">🎮 بازی‌ها و امتیاز</button><button id="newcd">⏰ شمارش معکوس</button><select id="jingle"><option value="0">صدای ورود من: ۱</option><option value="1">صدای ورود ۲</option><option value="2">صدای ورود ۳</option><option value="3">صدای ورود ۴</option></select><label>رنگ تم <input id="theme" type="color" value="#8b7cff"></label><dialog id="gdlg"><div id="menu"></div><div id="game"></div><button id="gclose">بستن</button></dialog><button id="avbtn">عکس و قاب من</button><dialog id="dlg"><button id="avup">انتخاب عکس</button><input id="avfile" type="file" accept="image/*" hidden><div id="crop" hidden><canvas id="cv" width="128" height="128"></canvas><label>چپ/راست<input id="cx" type="range" max="1" step=".01"></label> <label>بالا/پایین<input id="cy" type="range" max="1" step=".01"></label> <label>زوم<input id="cz" type="range" min="1" max="4" step=".05"></label><button id="cok" class="go">ذخیره عکس</button></div><div id="rings"></div><button id="close">بستن</button></dialog><button id="prof">اسم و رنگ من</button><small>چت خودکار پاک می‌شود؛ 📌 می‌ماند.</small></aside>
+<aside><h2>پاتوق</h2><h3>🔊 ویس</h3><div id="voice"></div><button id="join">ورود به ویس</button><button id="mute" hidden>قطع میکروفون</button><button id="share" hidden>اشتراک صفحه</button><button id="deaf">قطع صدای بقیه</button><button id="teams">🎲 قرعه‌کشی تیم</button><div id="board"></div><select id="status"><option value="">وضعیت: عادی</option><option>🎮 دارم بازی می‌کنم</option><option>☕ برمی‌گردم</option><option>⛔ مزاحم نشید</option></select><label><input type="checkbox" id="ptt"> Push to talk (نگه‌داشتن Space)</label><h3>دوستان</h3><div id="people"></div><button id="modbtn" hidden>🛡 مدیریت</button><dialog id="mod"><div id="modlist"></div><button onclick="this.parentNode.close()">بستن</button></dialog><button id="gbtn">🎮 بازی‌ها و امتیاز</button><button id="newcd">⏰ شمارش معکوس</button><select id="jingle"><option value="0">صدای ورود من: ۱</option><option value="1">صدای ورود ۲</option><option value="2">صدای ورود ۳</option><option value="3">صدای ورود ۴</option></select><label>رنگ تم <input id="theme" type="color" value="#8b7cff"></label><dialog id="gdlg"><div id="menu"></div><div id="game"></div><button id="gclose">بستن</button></dialog><button id="avbtn">عکس و قاب من</button><dialog id="dlg"><button id="avup">انتخاب عکس</button><input id="avfile" type="file" accept="image/*" hidden><div id="crop" hidden><canvas id="cv" width="128" height="128"></canvas><label>چپ/راست<input id="cx" type="range" max="1" step=".01"></label> <label>بالا/پایین<input id="cy" type="range" max="1" step=".01"></label> <label>زوم<input id="cz" type="range" min="1" max="4" step=".05"></label><button id="cok" class="go">ذخیره عکس</button></div><div id="rings"></div><button id="close">بستن</button></dialog><button id="prof">اسم و رنگ من</button><small>چت خودکار پاک می‌شود؛ 📌 می‌ماند.</small></aside>
 <main><div id="cd" hidden></div><div id="tabs"></div><div id="panel"></div><div id="pins"></div><div id="screens"></div><div id="log"></div>
 <small id="typing"></small><small id="rep"></small><footer><input id="text" dir="auto" maxlength="2000" placeholder="پیام بنویس"><button id="send" class="go">بفرست</button><button id="pick">عکس</button><button id="poll">📊</button><button id="rec">🎤</button><input id="file" type="file" hidden></footer></main>
 </div>
-<div id="ver">Version : 4.1</div>
+<div id="ver">Version : 4.4</div>
 <script src="supabase.js"></script>
 <script>
 const db = supabase.createClient('https://btsppyxpvibhtxnhgsdq.supabase.co','sb_publishable_K-PVj2Lk1ninHUGXDVVATw_aJ6ZBfBS');
@@ -81,7 +82,13 @@ async function start(user){
   if (me) return;
   me = user.id; admin = user.email.toLowerCase()==='kjjd@gmail.com';
   $('login').hidden = true; $('app').hidden = false;
+  isMod = (await db.rpc('is_mod')).data === true; $('modbtn').hidden = !isMod;
   load(); setInterval(fetchNew, 15000);
+  setInterval(async () => {
+    const {data} = await db.storage.from('photos').list('',{limit:100,search:'-vid-'});
+    const old = (data||[]).map(f=>f.name).filter(n=>Date.now()-parseInt(n) > 1800000);
+    if (old.length) db.storage.from('photos').remove(old);
+  }, 300000);
   await db.realtime.setAuth();
   db.channel('db').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},p=>show(p.new))
     .subscribe(s => s==='SUBSCRIBED' && load());
@@ -89,7 +96,7 @@ async function start(user){
   room.on('presence',{event:'sync'},sync).on('broadcast',{event:'signal'},p=>signal(p.payload))
     .on('broadcast',{event:'del'},p=>seen.get(p.payload.id)?.remove())
     .on('broadcast',{event:'typing'},p=>{ const x = p.payload; typers[x.id] = {room:x.room,until:Date.now()+3000}; })
-    .on('broadcast',{event:'shared'},()=>loadShared())
+    .on('broadcast',{event:'shared'},async () => { loadShared(); await meta(); sync(); })
     .on('broadcast',{event:'sfx'},p=>{ if (mic && p.payload.v===vroom) sfx(p.payload.k); })
     .on('broadcast',{event:'talk'},p=>talking[p.payload.id]=p.payload.on)
     .subscribe(s => s==='SUBSCRIBED' && announce());
@@ -102,7 +109,8 @@ const nameOf = id => prof[id]?.name || '؟';
 const title = k => { if (!k) return 'پاتوق'; const r = rooms.find(r=>r.id===k); if (!r) return 'خصوصی';
   return r.dm ? nameOf(inRooms.find(m=>m.room_id===k && m.user_id!==me)?.user_id) : r.name; };
 async function meta(){
-  const [a,b,c] = await Promise.all(['profiles','rooms','room_members'].map(t=>db.from(t).select()));
+  const [a,b,c,l] = await Promise.all(['profiles','rooms','room_members','limits'].map(t=>db.from(t).select()));
+  if (l.data){ limits = Object.fromEntries(l.data.map(x=>[x.id,x])); if (mic && limits[me]?.voice) $('join').click(); }
   if (a.error || b.error || c.error) return;
   prof = Object.fromEntries(a.data.map(x=>[x.id,x])); rooms = b.data; inRooms = c.data;
   if (cur && !rooms.some(r=>r.id===cur)) cur = 0;
@@ -166,11 +174,12 @@ function acts(d,m){
   d.acts.append(el('button','↩ پاسخ',()=>{ reply = nameOf(m.user_id)+': '+(m.body||'📷').slice(0,80); $('rep').textContent = '↩ '+reply+'  (Esc لغو)'; $('text').focus(); }));
   d.acts.append(el('button',m.pinned?'📌 برداشتن':'📌', async () => { await db.rpc('pin',{mid:m.id}); fetchNew(); }));
   d.pin = m.pinned ? '📌 '+nameOf(m.user_id)+': '+(m.body||'عکس') : ''; pins();
-  if (m.user_id===me && !m.image) d.acts.append(el('button','✏️', async () => {
-    const body = prompt('ویرایش پیام',d.t.textContent)?.trim(); if (!body) return;
-    const {error} = await db.from('messages').update({body}).eq('id',m.id); if (error) alert(error.message); else fetchNew();
+  if ((m.user_id===me || isMod) && !m.image) d.acts.append(el('button','✏️', async () => {
+    let body = prompt('ویرایش پیام',d.t.textContent)?.trim(); if (!body) return;
+    if (m.user_id!==me) body = body.replace(/ \(ویرایش مدیر\)$/,'')+' (ویرایش مدیر)';
+    const {data,error} = await db.from('messages').update({body}).eq('id',m.id).select('id'); if (error || !data.length) alert('ویرایش نشد'); else fetchNew();
   }));
-  if (m.user_id===me) d.acts.append(el('button','حذف', async () => {
+  if (m.user_id===me || isMod) d.acts.append(el('button','حذف', async () => {
     if (!confirm('این پیام برای همه پاک شود؟')) return;
     const {data,error} = await db.from('messages').delete().eq('id',m.id).select();
     if (error || !data.length) return alert('پاک نشد');
@@ -262,17 +271,17 @@ async function show(m){
   }
   if (m.image){
     const kind = m.image.split('.').pop(), isFile = m.body && m.image.endsWith(kind);
-    const media = kind==='webm' ? el('audio') : isFile && kind!=='jpg' ? el('a','📎 دانلود '+m.body) : new Image();
+    const media = m.image.includes('-vid-') ? el('video') : kind==='webm' ? el('audio') : isFile && kind!=='jpg' ? el('a','📎 دانلود '+m.body) : new Image();
     d.insertBefore(media,d.acts);
     const {data} = await db.storage.from('photos').createSignedUrl(m.image,86400,media.tagName==='A' ? {download:m.body} : undefined);
     if (!data) return;
-    if (media.tagName==='A') media.href = data.signedUrl; else { media.controls = true; media.onload = () => $('log').scrollTop = $('log').scrollHeight; media.src = data.signedUrl; }
+    if (media.tagName==='A') media.href = data.signedUrl; else { media.controls = true; media.playsInline = true; media.preload = 'metadata'; media.onload = () => $('log').scrollTop = $('log').scrollHeight; media.src = data.signedUrl; }
   }
   $('log').scrollTop = $('log').scrollHeight;
 }
 async function post(row){
   const {error} = await db.from('messages').insert({name:nameOf(me),room:cur||null,reply,...row});
-  if (error) alert('ارسال نشد: ' + error.message);
+  if (error) alert(limits[me]?.mute || limits[me]?.media || limits[me]?.voice ? 'مدیر این قابلیت را برایت بسته است.' : 'ارسال نشد: ' + error.message);
   else { reply = null; $('rep').textContent = ''; fetchNew(); }
   return !error;
 }
@@ -364,6 +373,7 @@ function drop(id){
   p.pc.close(); meters[id]?.src.disconnect(); delete meters[id]; p.audio.srcObject = null; p.video.remove(); delete peers[id];
 }
 const urls = {};
+let limits = {}, isMod = false;
 let closed = new Set();
 try { closed = new Set(JSON.parse(localStorage.closed || '[]')); } catch {}
 const saveClosed = () => { try { localStorage.closed = JSON.stringify([...closed]); } catch {} };
@@ -384,6 +394,23 @@ function picker(){
   $('rings').textContent = '';
   for (let i=0;i<=10;i++){ const a = avatar(me,i); a.onclick = () => saveMe({ring:i}); a.style.cursor = 'pointer'; if ((prof[me]?.ring||0)===i) a.style.background = 'var(--hi)'; $('rings').append(a); }
 }
+$('modbtn').onclick = async () => {
+  await meta(); $('modlist').textContent = '';
+  Object.keys(prof).filter(id=>id!==me).forEach(id => {
+    const row = el('p',nameOf(id)+': ');
+    [['mute','میوت چت'],['media','بستن عکس و فایل'],['voice','بستن ویس']].forEach(([k,label]) => {
+      const c = el('input'), l = el('label'); c.type = 'checkbox'; c.checked = !!limits[id]?.[k];
+      c.onchange = async () => {
+        const {error} = await db.from('limits').upsert({id,[k]:c.checked});
+        if (error){ c.checked = !c.checked; return alert(error.message); }
+        room.send({type:'broadcast',event:'shared',payload:{}}); await meta(); sync();
+      };
+      l.append(c,' '+label+' '); row.append(l);
+    });
+    $('modlist').append(row);
+  });
+  $('mod').showModal();
+};
 $('avbtn').onclick = () => { picker(); $('dlg').showModal(); };
 $('close').onclick = () => $('dlg').close();
 $('avup').onclick = () => $('avfile').click();
@@ -407,11 +434,12 @@ $('cok').onclick = async () => {
   if (old) db.storage.from('photos').remove([old]);
 };
 async function sendFile(f,label){
-  if (f.size > 2000000) return alert('فایل باید کمتر از ۲ مگابایت باشد.');
+  const video = f.type?.startsWith('video/');
+  if (f.size > (video ? 20000000 : 2000000)) return alert(video ? 'ویدیو باید کمتر از ۲۰ مگابایت باشد.' : 'فایل باید کمتر از ۲ مگابایت باشد.');
   const ext = (label.split('.').pop().match(/^[a-z0-9]{1,5}$/i)||['bin'])[0];
-  const path = Date.now()+'-'+crypto.randomUUID()+'.'+ext;
+  const path = Date.now()+(video?'-vid-':'-')+crypto.randomUUID()+'.'+ext;
   const {error} = await db.storage.from('photos').upload(path,f);
-  if (error) alert('ارسال نشد: '+error.message); else post({image:path,body:label});
+  if (error) alert(limits[me]?.mute || limits[me]?.media || limits[me]?.voice ? 'مدیر این قابلیت را برایت بسته است.' : 'ارسال نشد: '+error.message); else post({image:path,body:label});
 }
 let recorder;
 $('rec').onclick = async () => {
@@ -492,7 +520,7 @@ function sync(){
       }
       $('voice').append(row); bars[id] = {row,fill};
     } else delete talking[id];
-    if (id!==me && same){ here[id]=1; const p = peer(id,s.sid); p.audio.muted = deaf; p.video.hidden = !s.screen; p.audio.volume = vols[id] ?? 1; }
+    if (id!==me && same){ here[id]=1; const p = peer(id,s.sid); p.audio.muted = deaf || !!limits[id]?.voice; p.video.hidden = !s.screen; p.audio.volume = vols[id] ?? 1; }
   }
   if (!$('voice').children.length) $('voice').append(el('small','کسی توی ویس نیست'));
   Object.keys(peers).forEach(id => here[id] || drop(id));
@@ -511,6 +539,7 @@ $('join').onclick = async () => {
     meters[me]?.src.disconnect(); delete meters[me]; mine = false;
     room.send({type:'broadcast',event:'talk',payload:{id:me,on:false}});
   } else {
+    if (limits[me]?.voice) return alert('مدیر ویس تو را بسته است.');
     try { mic = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
     catch { return alert('اجازه‌ی میکروفون داده نشد.'); }
     meter(me,mic); vroom = 'r'+cur; muted = false; applyMic();

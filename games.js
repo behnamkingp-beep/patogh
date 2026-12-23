@@ -11,12 +11,14 @@ setInterval(() => me && loadShared(), 15000);
 setTimeout(loadShared, 2000);
 let rang = 0;
 setInterval(() => {
-  const c = shared.count; if (!c){ $('cd').hidden = true; return; }
+  const c = shared.count; if (!c?.at){ $('cd').hidden = true; return; }
   const s = Math.round((c.at-Date.now())/1000);
   $('cd').hidden = s < -600;
   $('cd').textContent = s>0 ? '⏰ '+c.title+' تا '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0') : '🔥 وقت «'+c.title+'» رسید!';
+  $('cd').textContent += '   ✕ خاموش';
   if (s<=0 && s>-20 && rang!==c.at){ rang = c.at; notify({user_id:c.by,body:'⏰ '+c.title,room:0}); }
 },1000);
+$('cd').onclick = () => { if (confirm('تایمر برای همه خاموش شود؟')) { setShared('count',{}); $('cd').hidden = true; } };
 $('newcd').onclick = () => {
   const title = prompt('عنوان؟ (مثلاً بازی)'); if (!title) return;
   const min = Number(prompt('چند دقیقه دیگه؟ (عدد انگلیسی)'));
@@ -31,7 +33,11 @@ const box = () => { const g = $('game'); g.textContent = ''; clearInterval(box.t
 async function best(game,score,low){
   await loadShared();
   const all = {...shared['hs_'+game]};
-  if (all[me]==null || (low ? score<all[me] : score>all[me])){ all[me] = score; await setShared('hs_'+game,all); }
+  if (all[me]==null || (low ? score<all[me] : score>all[me])){ all[me] = score; await setShared('hs_'+game,all);
+    const label = {react:'⚡ واکنش (میلی‌ثانیه)',click:'🖱 سرعت کلیک',memory:'🧠 حافظه (تعداد حرکت)',math:'➗ ریاضی',snake:'🐍 مار'}[game];
+    const {error} = await db.from('messages').insert({name:nameOf(me),body:'🏆 رکورد تازه‌ی '+nameOf(me)+' در '+label+': '+score});
+    if (!error) fetchNew();
+  }
   const list = Object.entries(all).sort((a,b)=>low?a[1]-b[1]:b[1]-a[1]).map(([id,v])=>nameOf(id)+': '+v).join(' | ');
   $('game').append(el('p','امتیاز تو: '+score+'  🏆 '+list));
 }
