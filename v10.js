@@ -105,5 +105,5 @@ $('gbtn').before(el('label','🌐'),s);
 new MutationObserver(list => list.forEach(m => m.type==='characterData' ? node(m.target) : m.addedNodes.forEach(walk)))
   .observe(document.body,{childList:true,subtree:true,characterData:true});
 apply();
-$('ver').textContent = 'Version : 10.1';
+$('ver').textContent = 'Version : 10.2';
 })();

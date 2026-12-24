@@ -63,13 +63,14 @@ canvas{max-width:100%;display:block;margin:auto}
 <main><div id="cd" hidden></div><div id="tabs"></div><div id="panel"></div><div id="pins"></div><div id="screens"></div><div id="log"></div>
 <small id="typing"></small><small id="rep"></small><footer><input id="text" dir="auto" maxlength="2000" placeholder="پیام بنویس"><button id="send" class="go">بفرست</button><button id="pick">عکس</button><button id="poll">📊</button><button id="rec">🎤</button><input id="file" type="file" hidden></footer></main>
 </div>
-<div id="ver">Version : 10.0</div>
+<div id="ver">Version : 10.2</div>
 <script src="supabase.js"></script>
 <script>
 const db = supabase.createClient('https://btsppyxpvibhtxnhgsdq.supabase.co','sb_publishable_K-PVj2Lk1ninHUGXDVVATw_aJ6ZBfBS');
 const $ = id => document.getElementById(id);
 const ice = {iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
-const sid = crypto.randomUUID(), peers = {};
+const peers = {};
+let sid = crypto.randomUUID(), joining = false;
 let me, name, room, mic, screen;
 
 $('login').onsubmit = async e => {
@@ -84,7 +85,7 @@ async function start(user){
   me = user.id; admin = user.email.toLowerCase()==='kjjd@gmail.com';
   $('login').hidden = true; $('app').hidden = false;
   isMod = (await db.rpc('is_mod')).data === true; $('modbtn').hidden = !isMod;
-  load(); setInterval(fetchNew, 15000);
+  load(); setInterval(fetchNew, 20000); setInterval(quick, 4000);
   setInterval(async () => {
     const {data} = await db.storage.from('photos').list('',{limit:100,search:'-vid-'});
     const old = (data||[]).map(f=>f.name).filter(n=>Date.now()-parseInt(n) > 1800000);
@@ -99,6 +100,7 @@ async function start(user){
     .on('broadcast',{event:'typing'},p=>{ const x = p.payload; typers[x.id] = {room:x.room,until:Date.now()+3000}; })
     .on('broadcast',{event:'shared'},async () => { loadShared(); await meta(); sync(); })
     .on('broadcast',{event:'fx'},p=>window.onFx?.(p.payload))
+    .on('broadcast',{event:'new'},()=>{ quick(); setTimeout(quick,700); })
     .on('broadcast',{event:'sfx'},p=>{ if (mic && p.payload.v===vroom) sfx(p.payload.k); })
     .on('broadcast',{event:'talk'},p=>talking[p.payload.id]=p.payload.on)
     .subscribe(s => s==='SUBSCRIBED' && announce());
@@ -281,10 +283,18 @@ async function show(m){
   }
   $('log').scrollTop = $('log').scrollHeight;
 }
+let fetching = false;
+async function quick(){
+  if (fetching) return; fetching = true;
+  const last = Math.max(0,...seen.keys());
+  const {data} = await db.from('messages').select().gt('id',last).order('id').limit(50);
+  if (data?.some(m=>!prof[m.user_id] || (m.room && !rooms.some(r=>r.id===m.room)))) await meta();
+  data?.forEach(show); fetching = false;
+}
 async function post(row){
-  const {error} = await db.from('messages').insert({name:nameOf(me),room:cur||null,reply,...row});
+  const {data,error} = await db.from('messages').insert({name:nameOf(me),room:cur||null,reply,...row}).select().single();
   if (error) alert(limits[me]?.mute || limits[me]?.media || limits[me]?.voice ? 'مدیر این قابلیت را برایت بسته است.' : 'ارسال نشد: ' + error.message);
-  else { reply = null; $('rep').textContent = ''; fetchNew(); }
+  else { reply = null; $('rep').textContent = ''; show(data); room.send({type:'broadcast',event:'new',payload:{}}); }
   return !error;
 }
 $('send').onclick = async () => {
@@ -337,7 +347,7 @@ function peer(id,theirSid){
   if (peers[id]?.sid === theirSid) return peers[id];
   drop(id);
   const pc = new RTCPeerConnection({iceServers:[...ice.iceServers, ...(Array.isArray(shared.turn) ? shared.turn : [])]});
-  const p = peers[id] = {pc,sid:theirSid,audio:new Audio(),video:document.createElement('video'),making:false,ignore:false};
+  const p = peers[id] = {pc,sid:theirSid,bad:0,audio:new Audio(),video:document.createElement('video'),making:false,ignore:false};
   p.audio.autoplay = p.video.autoplay = p.video.muted = true;
   p.video.playsInline = true; p.video.hidden = true;
   p.video.ondblclick = () => p.video.requestFullscreen();
@@ -370,6 +380,11 @@ async function signal(d){
     } else if (d.cand) await pc.addIceCandidate(d.cand).catch(e=>{ if(!p.ignore) throw e; });
   } catch(e){ console.error(e); }
 }
+// اگر اتصالی گیر کرد، هر ۸ ثانیه دوباره تلاش می‌شود
+setInterval(() => Object.entries(peers).forEach(([id,p]) => {
+  if (p.pc.connectionState==='connected') p.bad = 0;
+  else if (me > id && ++p.bad % 8 === 0) p.pc.restartIce();
+}),1000);
 function drop(id){
   const p = peers[id]; if (!p) return;
   p.pc.close(); meters[id]?.src.disconnect(); delete meters[id]; p.audio.srcObject = null; p.video.remove(); delete peers[id];
@@ -536,14 +551,17 @@ function sync(){
   }
 }
 $('join').onclick = async () => {
+  if (joining) return;
   if (mic){
     stopShare(); mic.getTracks().forEach(t=>t.stop()); mic = null;
     meters[me]?.src.disconnect(); delete meters[me]; mine = false;
     room.send({type:'broadcast',event:'talk',payload:{id:me,on:false}});
   } else {
     if (limits[me]?.voice) return alert('مدیر ویس تو را بسته است.');
-    try { mic = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
-    catch { return alert('اجازه‌ی میکروفون داده نشد.'); }
+    joining = true; $('join').textContent = 'در حال ورود...';
+    try { mic = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); sid = crypto.randomUUID(); }
+    catch { $('join').textContent = 'ورود به ویس'; return alert('میکروفون باز نشد. اجازه‌ی مرورگر و وصل بودن میکروفون را بررسی کن.'); }
+    finally { joining = false; }
     meter(me,mic); vroom = 'r'+cur; muted = false; applyMic();
   }
   $('join').textContent = mic ? 'خروج از ویس' : 'ورود به ویس';
